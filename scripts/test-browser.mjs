@@ -264,7 +264,10 @@ await check('⌘K palette: filter, arrows, Enter, Esc; empty Enter does nothing'
   await page.keyboard.press('Enter');
   assert.equal(await page.locator('dialog[open]').count(), 1, 'empty-query Enter opened another dialog');
   assert.equal(await page.locator('#mn-terminal').evaluate((d) => /** @type {HTMLDialogElement} */ (d).open), false, 'empty-query Enter opened the terminal');
+  const search = palette.locator('[data-palette-search]');
+  const beforeFilter = await search.boundingBox();
   await page.keyboard.type('dnschat');
+  assert.deepEqual(await search.boundingBox(), beforeFilter, 'filtering moved the search input');
   assert.equal(await page.locator('[data-palette-item]:visible').count(), 1, 'filter did not narrow to one item');
   await page.keyboard.press('ArrowDown');
   assert.match(await page.evaluate(() => document.activeElement?.textContent ?? ''), /DNSChat/, 'ArrowDown did not focus the match');
@@ -373,6 +376,11 @@ await check('terminal stops writing once closed', async (page) => {
   const lines = () => page.locator('#mn-screen > *').count();
   await page.clock.runFor(550);
   assert.match(await page.textContent('#mn-screen') ?? '', /to see available commands/);
+  const input = page.locator('#mn-input');
+  const beforeHelp = await input.boundingBox();
+  await page.keyboard.type('help');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await input.boundingBox(), beforeHelp, 'terminal output moved the input');
   const booted = await lines();
   await page.keyboard.type('matrix');
   await page.keyboard.press('Enter');

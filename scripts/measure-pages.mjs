@@ -108,25 +108,30 @@ const server = createServer((request, response) => {
 
 /** @param {Page} page @param {string} path */
 async function measureFlows(page, path) {
-  /** @type {{ action: string, shifts: Shift[] }[]} */
+  /** @type {{ action: string, shifts: Shift[], error?: string }[]} */
   const results = [];
   /** @param {string} action @param {() => Promise<unknown>} trigger */
   async function record(action, trigger) {
     const start = await page.evaluate(() => performance.now());
-    await trigger();
+    let failure;
+    try {
+      await trigger();
+    } catch (error) {
+      failure = error instanceof Error ? error.message : String(error);
+    }
     const shifts = await page.evaluate(async (since) => {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       return /** @type {Window & { pageMetrics?: Records }} */ (window).pageMetrics?.shifts.filter((entry) => entry.ms >= since) ?? [];
     }, start);
-    results.push({ action, shifts });
+    results.push({ action, shifts, ...(failure ? { error: failure } : {}) });
   }
 
   if (path === '/' || path === '/pt-br/') {
     await record('palette-open', () => page.keyboard.press('Control+k'));
     await record('palette-filter', () => page.locator('[data-palette-search]').fill('dnschat'));
     await record('palette-close', () => page.keyboard.press('Escape'));
-    await page.keyboard.press('Control+k');
     await record('terminal-open', async () => {
+      await page.keyboard.press('Control+k');
       await page.locator('[data-palette-terminal]').click();
       await page.locator('#mn-terminal[open] #mn-screen > div:nth-child(5)').waitFor();
     });
@@ -154,6 +159,7 @@ async function measureFlows(page, path) {
       await Promise.allSettled(animations.filter((animation) => animation instanceof CSSTransition).map((animation) => animation.finished));
     });
     await record('ledger-hover', async () => {
+      await row.evaluate((link) => link.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await row.hover();
       await transitions();
     });
@@ -187,7 +193,8 @@ try {
     const context = await chrome.newContext({ ...options, locale: 'en-US', serviceWorkers: 'block' });
     try {
       const page = await context.newPage();
-      page.setDefaultTimeout(7000);
+      page.setDefaultTimeout(12_000);
+      page.setDefaultNavigationTimeout(30_000);
       // Cloudflare injects the production beacon outside the static artifact.
       await page.route((url) => url.origin !== base, (route) => route.abort());
       const session = await context.newCDPSession(page);
@@ -272,7 +279,7 @@ try {
   }));
   measurements.sort((a, b) => a.profile.localeCompare(b.profile) || a.path.localeCompare(b.path));
   console.log(JSON.stringify({ fingerprint, chrome: chrome.version(), network, profiles, measurements }, null, 2));
-  if (measurements.some((result) => 'error' in result)) process.exitCode = 1;
+  if (measurements.some((result) => 'error' in result || result.flows.some((flow) => flow.error))) process.exitCode = 1;
 } finally {
   await browser?.close();
   server.close();
