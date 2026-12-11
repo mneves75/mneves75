@@ -218,7 +218,7 @@ const copy = locale === 'en' ? {
   .hero h1 .statement { display: block; max-width: 20ch; }
   .hero h1 .building { display: block; margin-top: .5em; font-size: .82em; }
   /* Size the slot from all final phrases. Random glyphs never participate in layout. */
-  .decoder-slot { display: grid; position: relative; overflow-wrap: anywhere; }
+  .decoder-slot { line-height: 1.22; display: grid; position: relative; overflow-wrap: anywhere; }
   .decoder-size { grid-area: 1 / 1; visibility: hidden; }
   .decoder-size::before { content: attr(data-word); }
   .decoder { position: absolute; inset: 0; overflow: clip; overflow-clip-margin: .12em; color: var(--signal-text); }
