@@ -174,7 +174,7 @@ const homeHref = href(locale, '/');
           : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         const next = current === 'light' ? 'dark' : 'light';
         root.dataset.theme = next;
-        document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', next === 'dark' ? '#0e0e0d' : '#f0eee9'));
+        document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', next === 'dark' ? '#0e0e0d' : '#f6f7f8'));
         try { localStorage.setItem('mn-theme', next); } catch { /* storage may be blocked */ }
         line(pt ? `> tema: ${next === 'dark' ? 'grafite (dark)' : 'papel (light)'}` : `> theme: ${next === 'dark' ? 'graphite (dark)' : 'paper (light)'}`);
         break;

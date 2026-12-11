@@ -3,8 +3,8 @@
   "short_name": "Marcus Neves",
   "start_url": "/",
   "display": "minimal-ui",
-  "background_color": "#f0eee9",
-  "theme_color": "#f0eee9",
+  "background_color": "#f6f7f8",
+  "theme_color": "#f6f7f8",
   "description": "Three decades shipping production systems. Now building native apps, public-data systems and tools for coding agents.",
   "icons": [
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }

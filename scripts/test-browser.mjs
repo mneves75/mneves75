@@ -112,7 +112,7 @@ if (!address || typeof address === 'string') throw new Error('test server has no
 // BASE_URL points the same checks at a deployed site (post-deploy smoke); by default they run on the local dist/.
 const base = process.env.BASE_URL?.replace(/\/$/, '') ?? `http://127.0.0.1:${address.port}`;
 
-/** @typedef {Window & { __csp: string[], __errors: string[] }} ProbedWindow */
+/** @typedef {Window & { __csp: string[], __errors: string[], __layoutShift: number }} ProbedWindow */
 // Records CSP violations and script errors from document start, before any page script runs.
 const probe = () => {
   const w = /** @type {ProbedWindow} */ (/** @type {unknown} */ (window));
@@ -161,7 +161,35 @@ const check = async (name, fn, options = {}, { plantsViolations = false, visitsM
 const violations = (page) => page.evaluate(() => /** @type {ProbedWindow} */ (/** @type {unknown} */ (window)).__csp);
 /** Waits until the probe has recorded at least `n` violations. @param {import('playwright-core').Page} page @param {number} n */
 const violationsReach = (page, n) => page.waitForFunction((min) => /** @type {ProbedWindow} */ (/** @type {unknown} */ (window)).__csp.length >= min, n);
-const settle = (/** @type {import('playwright-core').Page} */ page, ms = 300) => page.waitForTimeout(ms);
+/** Wait through one paint so render-triggered events and performance entries can be delivered. */
+const nextPaint = (/** @type {import('playwright-core').Page} */ page) => page.evaluate(() => new Promise((resolve) => {
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)));
+}));
+const finishTransitions = (/** @type {import('playwright-core').Locator} */ target) => target.evaluate(async (element) => {
+  const transitions = element.getAnimations({ subtree: true }).filter((animation) => animation instanceof CSSTransition);
+  await Promise.allSettled(transitions.map((transition) => transition.finished));
+});
+/** Compare positions within the row independently of scrolling. */
+const textRect = (/** @type {import('playwright-core').Locator} */ row, /** @type {string} */ selector) => row.evaluate((element, target) => {
+  const text = element.querySelector(target);
+  if (!text) throw new Error(`row has no ${target}`);
+  const rect = text.getBoundingClientRect();
+  const rowRect = element.getBoundingClientRect();
+  return { x: rect.x - rowRect.x, y: rect.y - rowRect.y, width: rect.width, height: rect.height };
+}, selector);
+/** @param {Awaited<ReturnType<typeof textRect>>} before @param {Awaited<ReturnType<typeof textRect>>} after @param {string} interaction */
+const assertStableRect = (before, after, interaction) => {
+  for (const dimension of /** @type {const} */ (['x', 'y', 'width', 'height'])) {
+    assert.ok(Math.abs(before[dimension] - after[dimension]) < .25, `${interaction} changes text ${dimension}: ${before[dimension]} → ${after[dimension]}`);
+  }
+};
+const assertInputFocus = async (/** @type {import('playwright-core').Locator} */ input) => {
+  const visible = await input.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return element.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+  });
+  assert.ok(visible, 'keyboard focus must have a visible outline');
+};
 
 console.log(`browser gate on ${base} (${browser.version()})`);
 
@@ -193,18 +221,34 @@ await check('script-src allows the analytics beacon path and nothing else on its
 }, {}, { plantsViolations: true });
 
 const pages = ['/', '/pt-br/', '/work/', '/pt-br/work/', '/work/skills/', '/pt-br/work/dnschat/', '/about/', '/pt-br/about/', '/recommendations/', '/pt-br/recommendations/', '/sponsor/', '/pt-br/sponsor/', '/contact/', '/pt-br/contact/'];
-await check(`no CSP violations on ${pages.length} pages and both 404s`, async (page) => {
+await check(`no CSP violations on ${pages.length} pages and both 404s; both languages show collaboration evidence`, async (page) => {
+  const evidence = [
+    'openclaw/openclaw/pull/852',
+    'libracoder/kiri/pull/52',
+    'libracoder/kiri/pull/267',
+    'steipete/CodexBar/pull/136',
+    'LetsFG/LetsFG/pull/131',
+    'pingdotgg/t3code/pull/16076',
+    'mneves75/mncode',
+  ];
   for (const path of [...pages, '/missing/', '/pt-br/missing/']) {
     await page.goto(`${base}${path}`);
-    await settle(page, 150);
+    await nextPaint(page);
     assert.deepEqual(await violations(page), [], `CSP violation on ${path}`);
+    if (['/', '/pt-br/', '/about/', '/pt-br/about/'].includes(path)) {
+      const section = page.locator('main [data-collaborations]');
+      assert.equal(await section.isVisible(), true, `collaborations missing on ${path}`);
+      for (const target of evidence) {
+        assert.equal(await section.locator(`a[href="https://github.com/${target}"]`).isVisible(), true, `missing link to ${target} on ${path}`);
+      }
+    }
   }
 }, {}, { visitsMissingRoutes: true });
 
 await check('missing /pt-br/ route serves the localized 404', async (page) => {
   const response = await page.goto(`${base}/pt-br/missing/`);
   assert.equal(response?.status(), 404);
-  assert.match(await page.textContent('body') ?? '', /Caminho errado\./);
+  assert.equal(await page.locator('main h1').textContent(), 'Página não encontrada');
 }, {}, { visitsMissingRoutes: true });
 
 await check('⌘K palette: filter, arrows, Enter, Esc; empty Enter does nothing', async (page) => {
@@ -213,6 +257,7 @@ await check('⌘K palette: filter, arrows, Enter, Esc; empty Enter does nothing'
   const paletteOpen = () => palette.evaluate((d) => /** @type {HTMLDialogElement} */ (d).open);
   await page.keyboard.press('Meta+k');
   assert.equal(await paletteOpen(), true, '⌘K did not open the palette');
+  await assertInputFocus(palette.locator('[data-palette-search]'));
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+k');
   assert.equal(await paletteOpen(), true, 'Ctrl+K did not open the palette');
@@ -230,20 +275,32 @@ await check('⌘K palette: filter, arrows, Enter, Esc; empty Enter does nothing'
   await Promise.all([page.waitForURL('**/work/skills/', { waitUntil: 'load' }), page.keyboard.press('Enter')]);
 });
 
-await check('pause control: marquee scrolls, state persists, resume restores', async (page) => {
+await check('pause control persists and stops marquee animation and page transitions', async (page) => {
+  await page.addInitScript(() => {
+    window.addEventListener('pagereveal', (event) => {
+      const { viewTransition } = /** @type {Event & { viewTransition?: ViewTransition }} */ (event);
+      const report = (/** @type {string} */ state) => { document.documentElement.dataset.testViewTransition = state; };
+      if (!viewTransition) report('absent');
+      else void viewTransition.ready.then(() => report('running'), () => report('skipped'));
+    });
+  });
   await page.goto(`${base}/`);
   const glyph = () => page.locator('.motion-glyph').evaluate((el) => getComputedStyle(el, '::before').content);
+  const transitionState = () => page.locator('html[data-test-view-transition]').getAttribute('data-test-view-transition', { timeout: 5000 });
   assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), 'on');
   await page.click('[data-motion-toggle]');
   const marquee = await page.locator('.page-home .marquee').evaluate((m) => ({ overflowX: getComputedStyle(m).overflowX, scrollable: m.scrollWidth > m.clientWidth, animations: m.getAnimations({ subtree: true }).length }));
   assert.deepEqual(marquee, { overflowX: 'auto', scrollable: true, animations: 0 }, 'paused marquee is not a still, scrollable strip');
-  await page.goto(`${base}/work/`);
+  await Promise.all([page.waitForURL('**/work/'), page.click('header nav a[href="/work/"]')]);
+  assert.match(await transitionState() ?? '', /^(absent|skipped)$/, 'navigation still animated while paused');
   assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), undefined, 'pause did not persist');
   assert.equal(await glyph(), '"▶"');
   assert.equal(await page.getAttribute('[data-motion-toggle]', 'aria-pressed'), 'true');
   await page.click('[data-motion-toggle]');
   assert.equal(await glyph(), '"❚❚"');
   assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), 'on');
+  await Promise.all([page.waitForURL(`${base}/`), page.click('header .brand')]);
+  assert.equal(await transitionState(), 'running', 'navigation did not animate after resuming');
 });
 
 await check('reduced motion: no animation, no pause control, scrollable marquee', async (page) => {
@@ -281,22 +338,52 @@ await check('in-motion filter shows only unreleased work, each with a stage badg
   assert.equal(await page.locator('[data-archive-group]:visible').count(), 1, 'archive group stayed hidden while it has matches');
 });
 
+for (const [path, width] of /** @type {const} */ ([['/work/', 1280], ['/pt-br/work/', 390]])) {
+  await check(`work row text keeps its geometry during hover and keyboard focus ${path} ${width}px`, async (page) => {
+    await page.goto(`${base}${path}`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.click('[data-filter="in-motion"]');
+    const row = page.locator('[data-project-row]:visible').first();
+    const link = row.locator('.row-title a');
+    await link.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    const readRect = () => textRect(row, '.project-copy');
+    const initial = await readRect();
+    await link.hover();
+    assert.equal(await link.evaluate((element) => element.matches(':hover')), true);
+    await finishTransitions(row);
+    assertStableRect(initial, await readRect(), 'hover');
+    await page.mouse.move(0, 0);
+    await link.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    assert.equal(await link.evaluate((element) => element.matches(':focus-visible')), true);
+    await finishTransitions(row);
+    assertStableRect(initial, await readRect(), 'keyboard focus');
+  }, { viewport: { width, height: 850 } });
+}
+
 await check('terminal stops writing once closed', async (page) => {
+  await page.clock.install();
   await page.goto(`${base}/`);
   await page.keyboard.press('Control+k');
   await page.click('[data-palette-terminal]');
   await page.waitForSelector('#mn-terminal[open]');
+  await assertInputFocus(page.locator('#mn-input'));
   const lines = () => page.locator('#mn-screen > *').count();
-  await settle(page, 900); // boot lines arrive on 110ms timers
+  await page.clock.runFor(550);
+  assert.match(await page.textContent('#mn-screen') ?? '', /to see available commands/);
   const booted = await lines();
   await page.keyboard.type('matrix');
   await page.keyboard.press('Enter');
   // Prove matrix is running (echo + at least two frames) before closing, or a dead terminal would pass.
-  await page.waitForFunction((n) => document.querySelectorAll('#mn-screen > *').length >= n, booted + 3);
+  await page.clock.runFor(300);
+  assert.ok(await lines() >= booted + 3, 'matrix did not start writing');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('dialog[open]').count(), 0, 'Esc did not close the terminal');
+  await page.locator('html.mn-terminal-open').waitFor({ state: 'detached' });
   const atClose = await lines();
-  await settle(page, 1500);
+  await page.clock.runFor(1500);
   assert.equal(await lines(), atClose, 'matrix kept writing after close');
 });
 
@@ -561,26 +648,39 @@ await check('a phone loads the 800w project cover; a wide desktop loads the orig
 
 // Lighthouse never scrolls or hovers, so it reports CLS 0 for shifts real visitors get. Scrolling is not "recent input"
 // for the Layout Instability API, and neither is a hover, so both count in field CLS. Entries are buffered from load.
-/** Total unexpected layout shift since load. @param {import('playwright-core').Page} page @returns {Promise<number>} */
-const layoutShift = (page) => page.evaluate(() => new Promise((resolve) => {
-  let total = 0;
-  // The buffered entries arrive in the observer's first callback, a task after observe(); 100 ms covers it.
+const trackLayoutShifts = () => {
+  const w = /** @type {ProbedWindow} */ (/** @type {unknown} */ (window));
+  w.__layoutShift = 0;
   const observer = new PerformanceObserver((list) => {
-    for (const entry of /** @type {(PerformanceEntry & { value: number, hadRecentInput: boolean })[]} */ (list.getEntries())) if (!entry.hadRecentInput) total += entry.value;
+    for (const entry of /** @type {(PerformanceEntry & { value: number, hadRecentInput: boolean })[]} */ (list.getEntries())) {
+      if (!entry.hadRecentInput) w.__layoutShift += entry.value;
+    }
   });
   observer.observe({ type: 'layout-shift', buffered: true });
-  setTimeout(() => { observer.disconnect(); resolve(total); }, 100);
-}));
+};
+/** Total unexpected layout shift since load. @param {import('playwright-core').Page} page @returns {Promise<number>} */
+const layoutShift = async (page) => {
+  await nextPaint(page);
+  return page.evaluate(() => /** @type {ProbedWindow} */ (/** @type {unknown} */ (window)).__layoutShift);
+};
 // Budget 0.001, a hundredth of Google's 0.1 "good" line: a font swap leaves ~0.000005 of sub-pixel noise.
 const SHIFT_BUDGET = 0.001;
-await check('no layout shift on load, on scroll past the header threshold, or on hovering a project row', async (page) => {
+await check('home keeps stable geometry on load, scroll, hover and keyboard focus', async (page) => {
+  await page.addInitScript(trackLayoutShifts);
   await page.goto(`${base}/`);
   await page.evaluate(() => document.fonts.ready);
-  await settle(page);
   const load = (await layoutShift(page));
   assert.ok(load < SHIFT_BUDGET, `layout shift during load: ${load}`);
-  await page.evaluate(() => window.scrollTo(0, 200));
-  await settle(page, 600);
+  const headerHeight = () => page.locator('.header-row').evaluate((element) => element.getBoundingClientRect().height);
+  const initialHeaderHeight = await headerHeight();
+  const scrollY = await page.evaluate(() => {
+    window.scrollTo({ top: 200, behavior: 'instant' });
+    return window.scrollY;
+  });
+  assert.ok(scrollY > 24, 'scroll did not move the page');
+  await nextPaint(page);
+  await finishTransitions(page.locator('.site-header'));
+  assert.ok(Math.abs(await headerHeight() - initialHeaderHeight) < .25, 'header height changes after scrolling');
   const scrolled = (await layoutShift(page));
   assert.ok(scrolled - load < SHIFT_BUDGET, `layout shift when the header reacts to scrolling: ${scrolled - load}`);
   const row = page.locator('a.featured-row').first();
@@ -591,50 +691,38 @@ await check('no layout shift on load, on scroll past the header threshold, or on
     const section = document.querySelector('a.featured-row')?.closest('.reveal');
     return !section || getComputedStyle(section).transform === 'none';
   });
-  await settle(page, 600);
   const before = (await layoutShift(page));
-  // Compare geometry inside this row; scrolling and content above it can move
-  // the whole row. The separate CLS assertion still measures global shifts.
-  const textRect = () => row.evaluate((element) => {
-    const text = element.querySelector('.featured-main');
-    if (!text) throw new Error('featured row has no text');
-    const rect = text.getBoundingClientRect();
-    const rowRect = element.getBoundingClientRect();
-    return { x: rect.x - rowRect.x, y: rect.y - rowRect.y, width: rect.width, height: rect.height };
-  });
-  const beforeRect = await textRect();
+  const beforeRect = await textRect(row, '.featured-main');
   await row.hover();
-  await settle(page, 600);
-  const afterRect = await textRect();
+  await finishTransitions(row);
+  const afterRect = await textRect(row, '.featured-main');
   const hovered = (await layoutShift(page)) - before;
   assert.ok(hovered < SHIFT_BUDGET, `layout shift when hovering a project row: ${hovered}`);
-  for (const dimension of /** @type {const} */ (['x', 'y', 'width', 'height'])) {
-    assert.ok(Math.abs(afterRect[dimension] - beforeRect[dimension]) < .25, `hover changes featured text ${dimension}: ${beforeRect[dimension]} → ${afterRect[dimension]}`);
-  }
+  assertStableRect(beforeRect, afterRect, 'hover');
   await page.mouse.move(0, 0);
   await row.focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   assert.equal(await row.evaluate((element) => element.matches(':focus-visible')), true);
-  await settle(page, 600);
-  const focusedRect = await textRect();
-  for (const dimension of /** @type {const} */ (['x', 'width'])) {
-    assert.ok(Math.abs(focusedRect[dimension] - beforeRect[dimension]) < .25, `keyboard focus changes featured text ${dimension}`);
-  }
+  await finishTransitions(row);
+  assertStableRect(beforeRect, await textRect(row, '.featured-main'), 'keyboard focus');
 }, { viewport: { width: 1280, height: 800 } });
 
 // Positive control for the check above: a planted shift must register, or a silent observer would pass it.
 await check('layout-shift probe registers a planted shift (positive control)', async (page) => {
+  await page.addInitScript(trackLayoutShifts);
   await page.goto(`${base}/work/`);
   await page.evaluate(() => document.fonts.ready);
-  await settle(page);
   // Measured from a baseline: the load's own sub-pixel font-swap shift must not satisfy the control.
   const baseline = await layoutShift(page);
   await page.evaluate(() => { document.querySelector('main')?.prepend(Object.assign(document.createElement('div'), { textContent: 'planted', className: 'eyebrow' })); });
-  await settle(page);
   const planted = (await layoutShift(page)) - baseline;
   assert.ok(planted > SHIFT_BUDGET, `a planted 1-line insertion above the content scored ${planted}, not above the ${SHIFT_BUDGET} budget`);
 }, { viewport: { width: 1280, height: 800 } });
+
+const waitForBookTurn = (/** @type {import('playwright-core').Page} */ page) => page.waitForFunction(
+  () => !document.querySelector('[data-book-turn]'), undefined, { timeout: 1000 },
+);
 
 for (const path of ['/work/', '/pt-br/work/']) {
   for (const width of [320, 360, 390, 1440]) {
@@ -669,8 +757,7 @@ for (const path of ['/work/', '/pt-br/work/']) {
       assert.equal(await book.locator('[data-book-turn]').count(), 1);
       assert.equal(await book.locator('[data-book-turn]').evaluate((leaf) => /** @type {HTMLElement} */ (leaf).inert), true);
       await book.locator('[data-book-next]').click();
-      await page.waitForTimeout(700);
-      assert.equal(await book.locator('[data-book-turn]').count(), 0);
+      await waitForBookTurn(page);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       assert.equal(await book.locator('[data-book-list]').evaluate((list) => getComputedStyle(list).touchAction), 'pan-y pinch-zoom');
     }, { viewport: { width, height: 900 } });
@@ -747,8 +834,7 @@ for (const path of ['/work/', '/pt-br/work/']) {
       });
       assert.equal(paused.motion, undefined);
       assert.equal(paused.turnDisplay, 'none', 'pause must stop an active turn');
-      await page.waitForTimeout(700);
-      assert.equal(await book.locator('[data-book-turn]').count(), 0);
+      await waitForBookTurn(page);
     } finally { await cdp.detach(); }
   }, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 }

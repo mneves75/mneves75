@@ -29,6 +29,21 @@ for (const route of routes) {
   assert.match(html, /<title>[^<]+<\/title>/, `missing title on ${route}`);
   assert.doesNotMatch(html, /pt-br\/pt-br/, `duplicated locale prefix on ${route}`);
   assert.match(html, /<meta property="og:locale" content="(?:en_US|pt_BR)">/, `missing og:locale on ${route}`);
+  if (['/', '/pt-br/', '/about/', '/pt-br/about/'].includes(route)) {
+    const section = html.match(/<section\b[^>]*data-collaborations[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    assert.ok(section, `${route}: missing collaboration evidence`);
+    for (const [path, outcome] of [
+      ['libracoder/kiri/pull/52', 'merged'],
+      ['libracoder/kiri/pull/267', 'coauthored'],
+      ['openclaw/openclaw/pull/852', 'merged'],
+      ['pingdotgg/t3code/pull/16076', 'closed'],
+      ['mneves75/mncode', 'fork'],
+    ]) {
+      /** @type {string | undefined} */
+      const evidenceLink = section.match(/<a\b[^>]*>/g)?.find(tag => tag.includes(`href="https://github.com/${path}"`));
+      assert.ok(evidenceLink?.includes(`data-outcome="${outcome}"`), `${route}: incorrect attribution for ${path}`);
+    }
+  }
   if (route.endsWith('404.html')) {
     // Not-found pages are noindex and must not advertise a canonical or alternates for a URL that does not exist.
     assert.match(html, /<meta name="robots" content="noindex">/, `404 page is indexable: ${route}`);
@@ -110,7 +125,7 @@ assert.doesNotMatch(headers, /style-src [^;]*'unsafe-inline'/, "style-src still 
 for (const route of routes) {
   assert.doesNotMatch(readFileSync(outputFile(route), 'utf8'), /<style\b|\sstyle="/, `inline style on ${route} would be blocked by style-src`);
 }
-assert.match(readFileSync(join(root, 'pt-br', '404.html'), 'utf8'), /Caminho errado\./, 'pt-BR 404 page is not localized');
+assert.match(readFileSync(join(root, 'pt-br', '404.html'), 'utf8'), /<h1[^>]*>Página não encontrada<\/h1>/, 'pt-BR 404 page is not localized');
 assert.ok(!existsSync(join(root, 'pt-br', '404')), 'pt-BR 404 left behind as a routable /pt-br/404/ directory');
 // Accessibility contracts that axe cannot see in static output.
 assert.match(home, /<span class="decoder"[^>]*aria-hidden="true"/, 'hero decoder must stay out of the heading accessible name');

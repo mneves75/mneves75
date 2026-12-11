@@ -260,3 +260,11 @@ actual visits from beacon injection alone.
 - [ ] Run `bun run check && bun run build && bun run test` from a clean checkout, then the real workerd smoke gate above.
 - [ ] Confirm sitemap membership and dates against `src/data/sitemap-lastmod.json`; `bun run smoke` now checks the served discovery files and representative initial HTML, including non-indexable controls.
 - [ ] Inspect desktop and mobile screenshots after deployment.
+
+## Release readiness and incident response
+
+For a release, record the candidate tree, prior active version, completed CI run, independent review, operator approval, and smoke results on each target. The release operator confirms MFA and recovery for both providers and a scoped deployment credential. Never include credential values in evidence. Stop promotion on missing approval, failed tests, or a mismatch between the approved tree and release tree.
+
+If a device is lost or a credential disclosed, the owner uses a trusted device to end affected sessions and revoke affected keys at their issuers. Review provider access and deployment history from the last known good time. Record timestamps and version IDs privately, preserve evidence without credentials, and restrict further changes until the owner verifies access. Compare the serving version with the last accepted release. If necessary, restore the known good Worker with its assets, verify both domains with the browser smoke suite and record the outcome. Reissue only the needed access after recovery. Keep production devices encrypted and locked when unattended.
+
+The site stores theme and motion preferences locally and language in the one-year mn-lang cookie. Clearing site data removes these choices. There is no site account database. For a correction or removal, identify the relevant published content, remove it from both locales and generated metadata, rebuild, and verify both public hosts and affected cached assets. Track any remaining Git history, third-party links, provider logs, backups and search caches separately. The owner records the applicable provider retention period and confirms removal or expiry before closing the request. Do not promise erasure from third-party copies or rewrite repository history without owner approval.

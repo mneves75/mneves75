@@ -1,7 +1,7 @@
 ---
 import SignalTrace from '../components/SignalTrace.astro';
 import Terminal from '../components/Terminal.astro';
-import { href, localeConfig, nav, pad, projects, site, type Locale } from '../data/site';
+import { href, localeConfig, nav, projects, site, type Locale } from '../data/site';
 import '../styles/global.css';
 
 interface Props {
@@ -88,7 +88,7 @@ const jsonLd = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f0eee9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#f6f7f8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e0e0d" media="(prefers-color-scheme: dark)" />
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <>
@@ -133,6 +133,13 @@ const jsonLd = {
         } catch {}
         // Motion is opt-in: reduced-motion users and anyone who paused it never receive hidden initial states.
         if (!motionPaused && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.motion = 'on';
+        // The CSS navigation opt-in also applies when our own motion control is paused.
+        /** @param {PageSwapEvent | PageRevealEvent} event */
+        const skipPausedNavigation = (event) => {
+          if (document.documentElement.dataset.motion !== 'on') event.viewTransition?.skipTransition();
+        };
+        window.addEventListener('pageswap', skipPausedNavigation);
+        window.addEventListener('pagereveal', skipPausedNavigation);
       }
     </script>
   </head>
@@ -145,10 +152,10 @@ const jsonLd = {
           <span>mvneves<span class="tld">.dev</span></span>
         </a>
         <nav class="nav" aria-label={locale === 'en' ? 'Primary navigation' : 'Navegação principal'}>
-          {nav.map((item, index) => {
+          {nav.map((item) => {
             const itemHref = href(locale, item.path);
-            const active = currentPath === item.path || currentPath.startsWith(`${item.path}`);
-            return <a href={itemHref} aria-current={active ? 'page' : undefined}><span class="idx" aria-hidden="true">{pad(index + 1)}</span><span>{item[locale]}</span></a>;
+            const current = currentPath === item.path ? 'page' : currentPath.startsWith(item.path) ? 'location' : undefined;
+            return <a href={itemHref} aria-current={current}>{item[locale]}</a>;
           })}
         </nav>
         <div class="header-tools">
@@ -160,7 +167,7 @@ const jsonLd = {
       </div>
     </header>
 
-    <main id="main" class="page-shell">
+    <main id="main" class="page-shell" tabindex="-1">
       <slot />
     </main>
 
@@ -204,14 +211,14 @@ const jsonLd = {
     <Terminal locale={locale} />
 
     <script>
-      // MN://runtime — theme, palette, header state, reveals, scramble,
+      // MN://runtime — theme, palette, reveals, scramble,
       // count-up, magnetic. All motion respects reduced-motion.
       const root = document.documentElement;
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const finePointer = window.matchMedia('(pointer: fine)').matches;
 
       // --- Theme ---
-      const themeColors = { light: '#f0eee9', dark: '#0e0e0d' } as const;
+      const themeColors = { light: '#f6f7f8', dark: '#0e0e0d' } as const;
       const applyThemeColor = (theme: 'light' | 'dark') => {
         // Media-scoped theme-color metas follow the OS, not the manual override.
         document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', themeColors[theme]));
@@ -319,14 +326,6 @@ const jsonLd = {
       });
       // A click on the dialog element itself is a click on the backdrop.
       palette?.addEventListener('click', (event) => { if (event.target === palette) palette.close(); });
-
-      // --- Header shrink after scroll ---
-      const onScroll = () => {
-        if (window.scrollY > 24) root.dataset.scrolled = '';
-        else delete root.dataset.scrolled;
-      };
-      onScroll();
-      window.addEventListener('scroll', onScroll, { passive: true });
 
       // --- Scroll reveals (.reveal → .is-in, once) ---
       if (motionOn() && 'IntersectionObserver' in window) {
