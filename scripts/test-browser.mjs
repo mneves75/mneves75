@@ -583,9 +583,14 @@ await httpCheck("the Worker's own responses carry the site's security headers (_
     for (const [name, sentinel] of Object.entries(EDGE_STUB)) assert.notEqual(response.headers.get(name), sentinel, `${label}: copied the subrequest's ${name}`);
     assert.notEqual(response.headers.get('set-cookie'), EDGE_STUB_COOKIE, `${label}: copied the subrequest's set-cookie`);
   }
-  // Positive control: the pass-through root page carries an edge cf-ray (the stub's locally, the real one live), so a
-  // copied header would be visible on the responses above rather than absent everywhere.
-  assert.ok(english.headers.get('cf-ray') !== null, 'the root page carries no cf-ray; the copy check is vacuous');
+  // Local workerd has no Cloudflare edge. The stub and public hosts each have a distinct positive control.
+  if (!process.env.BASE_URL) {
+    assert.equal(english.headers.get('cf-ray'), EDGE_STUB['cf-ray']);
+  } else if (new URL(base).hostname === '127.0.0.1') {
+    assert.equal(english.headers.get('cf-ray'), null, 'unexpected edge header on local workerd');
+  } else {
+    assert.ok(english.headers.get('cf-ray'), 'missing Cloudflare edge request ID');
+  }
 });
 await check('root language: a Portuguese browser lands on /pt-br/, and choosing English sticks', async (page) => {
   await page.goto(`${base}/`);
