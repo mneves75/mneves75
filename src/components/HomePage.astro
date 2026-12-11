@@ -77,7 +77,10 @@ const copy = locale === 'en' ? {
     <p class="route-label">{copy.kicker}</p>
     <h1 id="hero-title">
       <span class="statement">{copy.statement}</span>
-      <span class="building">{copy.building} <span class="decoder" aria-hidden="true" data-scramble-cycle={JSON.stringify(decoderWords)}>{decoderWords[0]}</span><span class="sr-only">{decoderWords[0]}</span></span>
+      <span class="building">{copy.building} <span class="decoder-slot" aria-hidden="true">
+        {decoderWords.map(word => <span class="decoder-size" data-word={word}></span>)}
+        <span class="decoder" aria-hidden="true" data-scramble-cycle={JSON.stringify(decoderWords)}>{decoderWords[0]}</span>
+      </span><span class="sr-only">{decoderWords[0]}</span></span>
     </h1>
     <p class="hero-lede">{copy.intro}</p>
     <div class="cta-row">
@@ -214,7 +217,11 @@ const copy = locale === 'en' ? {
   .hero h1 { margin: 1.1rem 0 0; font-size: clamp(2.25rem, 4vw, 3.5rem); font-weight: 800; letter-spacing: -.045em; line-height: .98; }
   .hero h1 .statement { display: block; max-width: 20ch; }
   .hero h1 .building { display: block; margin-top: .5em; font-size: .82em; }
-  .decoder { display: block; max-width: 100%; color: var(--signal-text); overflow-wrap: break-word; }
+  /* Size the slot from all final phrases. Random glyphs never participate in layout. */
+  .decoder-slot { display: grid; position: relative; overflow-wrap: anywhere; }
+  .decoder-size { grid-area: 1 / 1; visibility: hidden; }
+  .decoder-size::before { content: attr(data-word); }
+  .decoder { position: absolute; inset: 0; overflow: clip; overflow-clip-margin: .12em; color: var(--signal-text); }
   .hero-lede { max-width: 46ch; margin: 1.5rem 0 0; color: var(--ink-soft); font-size: var(--step-1); }
   .cta-row { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.8rem; }
 

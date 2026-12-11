@@ -235,6 +235,23 @@ await check(`no CSP violations on ${pages.length} pages and both 404s; both lang
     await page.goto(`${base}${path}`);
     await nextPaint(page);
     assert.deepEqual(await violations(page), [], `CSP violation on ${path}`);
+    if (path === '/' || path === '/pt-br/') {
+      const stable = await page.locator('[data-scramble-cycle]').evaluate(async el => {
+        await document.fonts.ready;
+        const cta = document.querySelector('.cta-row');
+        if (!(cta instanceof HTMLElement)) return false;
+        const initial = el.textContent;
+        const top = cta.offsetTop;
+        const words = JSON.parse(el.getAttribute('data-scramble-cycle') ?? '[]');
+        try {
+          return [...words, '█'.repeat(30)].every(word => {
+            el.textContent = word;
+            return cta.offsetTop === top && (!words.includes(word) || el.scrollHeight <= el.clientHeight + 1);
+          });
+        } finally { el.textContent = initial; }
+      });
+      assert.ok(stable, `decoder shifts actions or clips a phrase on ${path}`);
+    }
     if (['/', '/pt-br/', '/about/', '/pt-br/about/'].includes(path)) {
       const section = page.locator('main [data-collaborations]');
       assert.equal(await section.isVisible(), true, `collaborations missing on ${path}`);
