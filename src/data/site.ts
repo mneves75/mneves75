@@ -398,6 +398,114 @@ export const portfolioProjects: Project[] = [
 
 export const projects: Project[] = [...curatedProjects, ...portfolioProjects];
 
+type ContributionStatus = 'merged' | 'incorporated' | 'coauthored' | 'closed' | 'fork';
+
+type Collaboration = {
+  name: string;
+  summary: Copy;
+  references: {
+    label: Copy;
+    status: ContributionStatus;
+    url: `https://github.com/${string}`;
+  }[];
+};
+
+export const contributionStatusLabels: Record<ContributionStatus, Copy> = {
+  merged: { en: 'Merged', pt: 'Incorporado' },
+  incorporated: { en: 'Cherry-picked', pt: 'Incorporado via cherry-pick' },
+  coauthored: { en: 'Co-authored, merged', pt: 'Incorporado em coautoria' },
+  closed: { en: 'Closed without merge', pt: 'Encerrado sem merge' },
+  fork: { en: 'Public fork', pt: 'Fork público' },
+};
+
+export const collaborations: Collaboration[] = [
+  {
+    name: 'OpenClaw',
+    summary: {
+      en: 'Added support for WhatsApp linked IDs and fixed channel handling in the macOS scheduler.',
+      pt: 'Adicionei suporte a identificadores vinculados do WhatsApp e corrigi o uso do canal no agendador do app para macOS.',
+    },
+    references: [
+      {
+        label: { en: 'WhatsApp linked IDs', pt: 'Identificadores do WhatsApp' },
+        status: 'incorporated',
+        url: 'https://github.com/openclaw/openclaw/commit/b825f141f327be47157a17e7b05d84ce7a7e5a04',
+      },
+      {
+        label: { en: 'macOS scheduler · #852', pt: 'Agendador do macOS · #852' },
+        status: 'merged',
+        url: 'https://github.com/openclaw/openclaw/pull/852',
+      },
+    ],
+  },
+  {
+    name: 'Kiri',
+    summary: {
+      en: 'Backported a Linux guest kernel fix for crashes under load and co-authored container recovery after a virtual machine crash.',
+      pt: 'Adaptei uma correção de falhas sob carga para a versão do kernel Linux usada nas máquinas virtuais do Kiri e colaborei na recuperação de contêineres após uma queda.',
+    },
+    references: [
+      {
+        label: { en: 'Guest kernel fix · #52', pt: 'Correção no kernel · #52' },
+        status: 'merged',
+        url: 'https://github.com/libracoder/kiri/pull/52',
+      },
+      {
+        label: { en: 'Container recovery · #267', pt: 'Recuperação de contêineres · #267' },
+        status: 'coauthored',
+        url: 'https://github.com/libracoder/kiri/pull/267',
+      },
+    ],
+  },
+  {
+    name: 'T3 Code',
+    summary: {
+      en: 'Proposed rotating between a provider’s accounts when opening new threads. My fork, mncode, has its own development history.',
+      pt: 'Propus alternar entre contas de um provedor ao abrir novas conversas. Meu fork, o mncode, tem um histórico de desenvolvimento próprio.',
+    },
+    references: [
+      {
+        label: { en: 'Account rotation · #16076', pt: 'Alternância de contas · #16076' },
+        status: 'closed',
+        url: 'https://github.com/pingdotgg/t3code/pull/16076',
+      },
+      {
+        label: { en: 'mncode repository', pt: 'Repositório mncode' },
+        status: 'fork',
+        url: 'https://github.com/mneves75/mncode',
+      },
+    ],
+  },
+  {
+    name: 'CodexBar',
+    summary: {
+      en: 'Fixed currency formatting in locales such as Brazilian Portuguese.',
+      pt: 'Corrigi a formatação de valores monetários com configurações regionais como a do português do Brasil.',
+    },
+    references: [
+      {
+        label: { en: 'Currency formatting · #136', pt: 'Formatação de moeda · #136' },
+        status: 'merged',
+        url: 'https://github.com/steipete/CodexBar/pull/136',
+      },
+    ],
+  },
+  {
+    name: 'LetsFG',
+    summary: {
+      en: 'Added country and region filters to flight search in the command-line tool.',
+      pt: 'Adicionei filtros de país e região à busca de voos na ferramenta de linha de comando.',
+    },
+    references: [
+      {
+        label: { en: 'Search filters · #131', pt: 'Filtros de busca · #131' },
+        status: 'merged',
+        url: 'https://github.com/LetsFG/LetsFG/pull/131',
+      },
+    ],
+  },
+];
+
 export const recommendations = [
   { name: 'Décio Sousa', role: { en: 'Former colleague', pt: 'Ex-colega' }, quote: { en: 'For everyone who’s seen Pulp Fiction, Marcus is like this guy Wolf. He is basically the guy who arrives, draws the plan and solves the problem. Extremely pragmatic, focused and business-oriented, Marcus is one of the most perspicacious persons I know. He’s a great leader and very wary about transmitting feedback. He’s one I will always be available to work with.', pt: 'Para quem já viu Pulp Fiction, Marcus é como aquele cara, o Wolf. Ele é basicamente o cara que chega, traça o plano e resolve o problema. Extremamente pragmático, focado e orientado ao negócio, Marcus é uma das pessoas mais perspicazes que conheço. Ele é um ótimo líder e muito cuidadoso ao transmitir feedback. É alguém com quem sempre estarei disponível para trabalhar.' } },
   { name: 'Isabel Lopes Margarido, PhD', role: { en: 'Former teammate', pt: 'Ex-colega de equipe' }, quote: { en: 'Marcus detailed the expectations and stated the requirements objectively which simplified my specs and planning. Working with his teams he chose the right leadership style according with people\'s seniority. In my case we worked well as a team, as I had the independence I needed and just fed him the necessary outputs without a need of supervision or direct control. Marcus is attentive to people\'s needs and very supportive and friendly, which makes him a good team leader.', pt: 'Marcus detalhou as expectativas e apresentou os requisitos de forma objetiva, o que simplificou minhas especificações e meu planejamento. Ao trabalhar com suas equipes, ele escolheu o estilo de liderança adequado à senioridade das pessoas. No meu caso, trabalhamos bem como equipe, pois eu tinha a independência de que precisava e apenas lhe entregava os resultados necessários, sem necessidade de supervisão ou controle direto. Marcus está atento às necessidades das pessoas e é muito solidário e amigável, o que faz dele um bom líder de equipe.' } },

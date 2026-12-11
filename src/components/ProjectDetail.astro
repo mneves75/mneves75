@@ -179,7 +179,7 @@ const blocks = project.caseStudyPending ? [] : [
   <h1>{project.title}</h1>
   <p class="detail-summary">{project.summary[locale]}</p>
   <p class="detail-meta label-mono"><span>{project.kicker[locale]}</span><span>{categoryLabels[project.category][locale]}</span><span>{project.status[locale]}</span></p>
-  <ul class="stack-chips" aria-label="Stack">
+  <ul class="detail-stack" aria-label={locale === 'en' ? 'Technologies' : 'Tecnologias'}>
     {project.stack.map((item) => <li>{item}</li>)}
   </ul>
   {project.image
@@ -219,7 +219,7 @@ const blocks = project.caseStudyPending ? [] : [
 <section class="section">
   <div class="section-heading"><div><p class="eyebrow">MN://WORK</p><h2>{copy.more}</h2></div></div>
   <div class="related-work">
-    {relatedProjects(project).map((other, index) => <ProjectRow project={other} locale={locale} index={index + 1} />)}
+    {relatedProjects(project).map((other) => <ProjectRow project={other} locale={locale} />)}
   </div>
   <div class="page-actions"><a class="button" href={href(locale, '/work/')}>{copy.open}</a></div>
 </section>
@@ -231,13 +231,13 @@ const blocks = project.caseStudyPending ? [] : [
   /* Inline padding widens the hit area to the 24px target size (WCAG 2.5.8) without moving the line. */
   .crumbs a { padding-block: .45rem; text-decoration: underline; text-decoration-color: var(--line-strong); text-decoration-thickness: 1px; text-underline-offset: .3em; transition: color var(--t-fast), text-decoration-color var(--t-fast); }
   .crumbs a:hover, .crumbs a:focus-visible { color: var(--ink); text-decoration-color: currentColor; }
-  .detail-hero h1 { max-width: 16ch; margin: .9rem 0 0; overflow-wrap: anywhere; font-size: var(--step-4); font-weight: 800; letter-spacing: -.045em; line-height: .95; }
+  .detail-hero h1 { max-width: 18ch; margin: .9rem 0 0; overflow-wrap: anywhere; font-size: var(--step-4); font-weight: 800; letter-spacing: -.045em; line-height: .98; }
   .detail-summary { max-width: 54ch; margin: 1.3rem 0 0; color: var(--ink-soft); font-size: var(--step-1); }
   .detail-meta { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 1.6rem 0 0; }
   .detail-meta span + span::before { color: var(--line-strong); content: '· '; content: '· ' / ''; }
 
-  .stack-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin: 1.1rem 0 0; padding: 0; list-style: none; }
-  .stack-chips li { border: 1px solid var(--line); padding: .3rem .55rem; color: var(--muted); font-family: var(--mono); font-size: .66rem; letter-spacing: .05em; }
+  .detail-stack { display: flex; flex-wrap: wrap; gap: .3rem .85rem; margin: .8rem 0 0; padding: 0; color: var(--muted); font: .72rem/1.5 var(--mono); list-style: none; }
+  .detail-stack li + li::before { margin-inline-end: .85rem; color: var(--signal-text); content: '·'; content: '·' / ''; }
 
   .detail-media { overflow: hidden; border: 1px solid var(--line); background: var(--paper-soft); margin: 2.4rem 0 0; padding: .5rem; }
   .detail-media img { display: block; width: 100%; height: auto; }

@@ -1,4 +1,5 @@
 ---
+import Collaborations from './Collaborations.astro';
 import { href, isInMotion, isPublic, pad, principles, projects, range, recommendations, site, type Locale } from '../data/site';
 
 interface Props { locale: Locale; }
@@ -10,28 +11,29 @@ const inMotion = projects.filter(isInMotion);
 const decoderWords = locale === 'en'
   ? ['native iOS apps', 'tools for coding agents', 'public-data systems', 'local-first software']
   : ['apps iOS nativos', 'ferramentas para agentes', 'sistemas de dados públicos', 'software local-first'];
-const marqueeItems = [...range.map((item) => item[locale]), locale === 'en' ? 'open source' : 'open source', locale === 'en' ? 'teaching in pt-BR' : 'ensino em pt-BR'];
+const marqueeItems = [...range.map((item) => item[locale]), 'open source', locale === 'en' ? 'teaching in pt-BR' : 'ensino em pt-BR'];
 const copy = locale === 'en' ? {
   kicker: 'Marcus Neves / software · data · AI',
   statement: 'Three decades shipping production systems.',
   building: 'Now building',
-  intro: 'I build apps, data systems, developer tools and AI products, and I put them in production.',
+  intro: 'I build my own products and contribute to open source, from WhatsApp support in OpenClaw to the Linux kernel that runs inside Kiri.',
   selected: 'Selected work',
-  selectedNote: 'Each one opens: a live product, an App Store listing or the source.',
+  collaborations: 'Open-source collaborations',
+  selectedNote: 'Explore the product, read the code or find it on the App Store.',
   allWork: 'See all work',
   think: 'How I think',
   thinkNote: 'Principles are useful when they change what gets built.',
   range: 'Engineering range',
-  rangeNote: 'Breadth is useful when it changes the decision.',
+  rangeNote: 'Where I use each technology and why.',
   trust: 'Trusted to lead. Still hands-on.',
   trustNote: 'Recommendations from people who worked with Marcus.',
   allRec: 'Read all recommendations',
   teaching: 'Open knowledge is part of the work.',
   teachingBody: 'I teach AI and development in Portuguese at Conhecendo IA — because knowledge should not require a language tax.',
   visit: 'Visit Conhecendo IA',
-  contact: 'Have a real constraint?',
+  contact: 'What are you building?',
   contactBody: 'Send the problem, the deadline and what already exists. The contact page lists every channel.',
-  reach: 'Open a channel',
+  reach: 'Get in touch',
   statYears: 'years in production',
   statProjects: 'public projects',
   statOss: 'open source',
@@ -42,23 +44,24 @@ const copy = locale === 'en' ? {
   kicker: 'Marcus Neves / software · dados · IA',
   statement: 'Três décadas entregando sistemas de produção.',
   building: 'Agora construindo',
-  intro: 'Construo apps, sistemas de dados, ferramentas para desenvolvedores e produtos de IA, e coloco tudo em produção.',
+  intro: 'Crio produtos e colaboro com projetos de código aberto, do suporte ao WhatsApp no OpenClaw ao kernel Linux que roda dentro do Kiri.',
   selected: 'Trabalho selecionado',
-  selectedNote: 'Todos abrem: um produto no ar, uma página na App Store ou o código.',
+  collaborations: 'Colaborações open source',
+  selectedNote: 'Explore o produto, consulte o código ou abra a página na App Store.',
   allWork: 'Ver todo o trabalho',
   think: 'Como penso',
   thinkNote: 'Princípios são úteis quando mudam o que é construído.',
-  range: 'Amplitude de engenharia',
-  rangeNote: 'Amplitude é útil quando muda a decisão.',
+  range: 'Áreas de atuação',
+  rangeNote: 'Onde uso cada tecnologia e por quê.',
   trust: 'Confiança para liderar. Mão na massa.',
   trustNote: 'Recomendações de pessoas que trabalharam com Marcus.',
   allRec: 'Ler todas as recomendações',
   teaching: 'Conhecimento aberto faz parte do trabalho.',
   teachingBody: 'Ensino IA e desenvolvimento em português no Conhecendo IA — porque conhecimento não deveria pagar pedágio de idioma.',
   visit: 'Visitar Conhecendo IA',
-  contact: 'Você tem uma restrição real?',
+  contact: 'O que você está construindo?',
   contactBody: 'Mande o problema, o prazo e o que já existe. A página de contato lista todos os canais.',
-  reach: 'Abrir um canal',
+  reach: 'Entrar em contato',
   statYears: 'anos em produção',
   statProjects: 'projetos públicos',
   statOss: 'open source',
@@ -74,12 +77,15 @@ const copy = locale === 'en' ? {
     <p class="route-label">{copy.kicker}</p>
     <h1 id="hero-title">
       <span class="statement">{copy.statement}</span>
-      <span class="building">{copy.building} <span class="decoder" aria-hidden="true" data-scramble-cycle={JSON.stringify(decoderWords)}>{decoderWords[0]}</span><span class="sr-only">{decoderWords[0]}</span></span>
+      <span class="building">{copy.building} <span class="decoder-slot" aria-hidden="true">
+        {decoderWords.map(word => <span class="decoder-size" data-word={word}></span>)}
+        <span class="decoder" aria-hidden="true" data-scramble-cycle={JSON.stringify(decoderWords)}>{decoderWords[0]}</span>
+      </span><span class="sr-only">{decoderWords[0]}</span></span>
     </h1>
     <p class="hero-lede">{copy.intro}</p>
     <div class="cta-row">
       <a class="button" href={href(locale, '/work/')} data-magnetic>{copy.selected}</a>
-      <a class="button secondary" href={site.github} target="_blank" rel="noreferrer">GitHub</a>
+      <a class="button secondary" href="#collaborations">{copy.collaborations}</a>
     </div>
   </div>
 
@@ -87,10 +93,6 @@ const copy = locale === 'en' ? {
     <div class="term-bar"><span>mn@dev — session</span><span class="dots" aria-hidden="true"><i></i></span></div>
     <div class="term-body">
       <p><span class="t-prompt">$</span> <span class="t-cmd">mn</span> --status</p>
-      <p class="t-kv"><span class="t-dim">shipping</span><span>30 {locale === 'en' ? 'years' : 'anos'}</span></p>
-      <p class="t-kv"><span class="t-dim">projects</span><span>{publicCount} {locale === 'en' ? 'public' : 'públicos'}</span></p>
-      <p class="t-kv"><span class="t-dim">in_motion</span><span>{inMotion.length}</span></p>
-      <p class="t-kv"><span class="t-dim">open_src</span><span>{openSourceCount} repos</span></p>
       <p class="t-kv"><span class="t-dim">stack</span><span class="t-str">typescript · swift · rust · astro · cloudflare</span></p>
       <p class="t-kv"><span class="t-dim">focus</span><span>{copy.termFocus}</span></p>
       <p class="t-gap"><span class="t-prompt">$</span> <span class="t-cmd">ls</span> work/ --in-motion</p>
@@ -117,9 +119,11 @@ const copy = locale === 'en' ? {
   </div>
 </div>
 
+<Collaborations {locale} />
+
 <section class="section reveal" aria-labelledby="selected-title">
   <div class="section-heading">
-    <div><p class="eyebrow">01 / {locale === 'en' ? 'proof' : 'prova'}</p><h2 id="selected-title">{copy.selected}</h2></div>
+    <div><p class="eyebrow">{locale === 'en' ? 'proof' : 'prova'}</p><h2 id="selected-title">{copy.selected}</h2></div>
     <p>{copy.selectedNote}</p>
   </div>
   <div class="index-list">
@@ -137,7 +141,7 @@ const copy = locale === 'en' ? {
 
 <section class="section reveal" aria-labelledby="principles-title">
   <div class="section-heading">
-    <div><p class="eyebrow">02 / {locale === 'en' ? 'operating principles' : 'princípios'}</p><h2 id="principles-title">{copy.think}</h2></div>
+    <div><p class="eyebrow">{locale === 'en' ? 'operating principles' : 'princípios'}</p><h2 id="principles-title">{copy.think}</h2></div>
     <p>{copy.thinkNote}</p>
   </div>
   <div class="principles-grid">
@@ -147,7 +151,7 @@ const copy = locale === 'en' ? {
 
 <section class="section reveal" aria-labelledby="range-title">
   <div class="section-heading">
-    <div><p class="eyebrow">03 / {locale === 'en' ? 'range' : 'amplitude'}</p><h2 id="range-title">{copy.range}</h2></div>
+    <div><p class="eyebrow">{locale === 'en' ? 'range' : 'amplitude'}</p><h2 id="range-title">{copy.range}</h2></div>
     <p>{copy.rangeNote}</p>
   </div>
   <div class="range-list">
@@ -157,7 +161,7 @@ const copy = locale === 'en' ? {
 
 <section class="section reveal" aria-labelledby="trust-title">
   <div class="section-heading">
-    <div><p class="eyebrow">04 / {locale === 'en' ? 'evidence' : 'evidência'}</p><h2 id="trust-title">{copy.trust}</h2></div>
+    <div><p class="eyebrow">{locale === 'en' ? 'evidence' : 'evidência'}</p><h2 id="trust-title">{copy.trust}</h2></div>
     <p>{copy.trustNote}</p>
   </div>
   <div class="quote-list">
@@ -174,14 +178,14 @@ const copy = locale === 'en' ? {
 
 <section class="section reveal" aria-labelledby="teaching-title">
   <div class="teaching-band">
-    <div><p class="eyebrow">05 / {locale === 'en' ? 'open knowledge' : 'conhecimento aberto'}</p><h2 id="teaching-title">{copy.teaching}</h2></div>
+    <div><p class="eyebrow">{locale === 'en' ? 'open knowledge' : 'conhecimento aberto'}</p><h2 id="teaching-title">{copy.teaching}</h2></div>
     <div><p>{copy.teachingBody}</p><div class="page-actions"><a class="text-link" href={site.teaching} target="_blank" rel="noreferrer">{copy.visit}</a></div></div>
   </div>
 </section>
 
 <section class="section reveal" aria-labelledby="contact-cta-title">
   <div class="contact-cta">
-    <div><p class="eyebrow">06 / {locale === 'en' ? 'next' : 'próximo'}</p><h2 id="contact-cta-title">{copy.contact}</h2></div>
+    <div><p class="eyebrow">{locale === 'en' ? 'next' : 'próximo'}</p><h2 id="contact-cta-title">{copy.contact}</h2></div>
     <div class="contact-cta-copy"><p>{copy.contactBody}</p><div class="page-actions"><a class="button" href={href(locale, '/contact/')}>{copy.reach}</a></div></div>
   </div>
 </section>
@@ -194,7 +198,7 @@ const copy = locale === 'en' ? {
     grid-template-columns: minmax(0, 1fr) minmax(22rem, 27rem);
     gap: clamp(2rem, 5vw, 4.5rem);
     align-items: center;
-    padding-top: clamp(3.5rem, 8vw, 6.5rem);
+    padding-top: clamp(3rem, 4vw, 4rem);
     padding-bottom: 0;
   }
   .hero::before {
@@ -210,10 +214,14 @@ const copy = locale === 'en' ? {
   }
   .hero-copy, .hero-term, .stat-rail { position: relative; }
   .hero-copy { min-width: 0; }
-  .hero h1 { margin: 1.1rem 0 0; font-size: var(--step-3); font-weight: 800; letter-spacing: -.045em; line-height: .98; }
-  .hero h1 .statement { display: block; max-width: 16ch; }
-  .hero h1 .building { display: block; margin-top: .35em; }
-  .decoder { display: block; max-width: 100%; color: var(--signal-text); overflow-wrap: break-word; }
+  .hero h1 { margin: 1.1rem 0 0; font-size: clamp(2.25rem, 4vw, 3.5rem); font-weight: 800; letter-spacing: -.045em; line-height: .98; }
+  .hero h1 .statement { display: block; max-width: 20ch; }
+  .hero h1 .building { display: block; margin-top: .5em; font-size: .82em; }
+  /* Size the slot from all final phrases. Random glyphs never participate in layout. */
+  .decoder-slot { line-height: 1.22; display: grid; position: relative; overflow-wrap: anywhere; }
+  .decoder-size { grid-area: 1 / 1; visibility: hidden; }
+  .decoder-size::before { content: attr(data-word); }
+  .decoder { position: absolute; inset: 0; overflow: clip; overflow-clip-margin: .12em; color: var(--signal-text); }
   .hero-lede { max-width: 46ch; margin: 1.5rem 0 0; color: var(--ink-soft); font-size: var(--step-1); }
   .cta-row { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.8rem; }
 

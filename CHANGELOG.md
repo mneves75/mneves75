@@ -6,6 +6,12 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Show bilingual open-source work on Home and About with links distinguishing accepted changes, coauthorship, proposals and forks.
+- Keep project rows and the header stable during interaction, make keyboard focus visible and respect the motion switch across navigation.
+- Refresh Astro and browser tooling, add repeatable page measurements and finite models for language and portfolio behavior.
+
 ### Added
 
 - Agent enforcement in `.claude/settings.json`: agents may not edit the generated `src/data/sitemap-lastmod.json` and `src/data/og-covers.json`; a production Wrangler deploy, a version deploy and a rollback ask first; a Stop gate runs `bun run check && bun run build && bun run test` when the tree changed. No instruction lines needed correcting.

@@ -48,6 +48,10 @@ The repository defines a separate Workers Static Assets environment so staging c
 ```bash
 bun run build
 wrangler whoami
+# Use a temporary config beside wrangler.jsonc so assets and main resolve identically.
+sed '/"staging": {/,/^    }/s/"workers_dev": false/"workers_dev": true/' wrangler.jsonc > .tmp-staging.jsonc
+wrangler deploy --env staging --config .tmp-staging.jsonc
+# After smoke and promotion, restore the idle configuration.
 wrangler deploy --env staging --config wrangler.jsonc
 ```
 
@@ -225,13 +229,7 @@ Supply chain: both workflows pin `actions/checkout` to a commit SHA and declare 
 `permissions`; CI runs with a read-only token and `persist-credentials: false`; Dependabot watches
 GitHub Actions and the `bun` ecosystem. Dependabot alerts do not see bun's transitive tree, so CI runs
 `bun audit --audit-level=high` (1.6.0: astro 7.3.2 and in-range fast-uri/js-yaml/svgo updates took it from
-10 advisories to 0; none of that code reaches `dist/`). Since 1.11.0 it ignores exactly one advisory,
-GHSA-ch52-4w7c-c8xp (http-cache-semantics ≤ 4.2.0, published 2026-09-18, no patched release): Astro uses that
-package only for its build-time remote-image cache, and this site is static with no remote images, so no cache
-answers users. Checked both ways on bun 1.3.14: without the ignore the audit exits 1; ignoring an unrelated ID still
-exits 1. `lint:design` pins `impeccable@3.6.1`. A TruffleHog
-`verified,unknown` scan over all 113 tracked and modified files returned no findings. The repository
-holds no secrets, and deployment credentials live only in the operator's local Wrangler session.
+10 advisories to 0; none of that code reaches `dist/`). CI runs without advisory exceptions. The frozen lockfile resolves the patched HTTP cache package and Undici. Keep deployment credentials outside the repository.
 
 ## Analytics
 
@@ -260,3 +258,11 @@ actual visits from beacon injection alone.
 - [ ] Run `bun run check && bun run build && bun run test` from a clean checkout, then the real workerd smoke gate above.
 - [ ] Confirm sitemap membership and dates against `src/data/sitemap-lastmod.json`; `bun run smoke` now checks the served discovery files and representative initial HTML, including non-indexable controls.
 - [ ] Inspect desktop and mobile screenshots after deployment.
+
+## Release readiness and incident response
+
+For a release, record the candidate tree, prior active version, completed CI run, independent review, operator approval, and smoke results on each target. The release operator confirms MFA and recovery for both providers and a scoped deployment credential. Never include credential values in evidence. Stop promotion on missing approval, failed tests, or a mismatch between the approved tree and release tree.
+
+If a device is lost or a credential disclosed, the owner uses a trusted device to end affected sessions and revoke affected keys at their issuers. Review provider access and deployment history from the last known good time. Record timestamps and version IDs privately, preserve evidence without credentials, and restrict further changes until the owner verifies access. Compare the serving version with the last accepted release. If necessary, restore the known good Worker with its assets, verify both domains with the browser smoke suite and record the outcome. Reissue only the needed access after recovery. Keep production devices encrypted and locked when unattended.
+
+The site stores theme and motion preferences locally and language in the one-year mn-lang cookie. Clearing site data removes these choices. There is no site account database. For a correction or removal, identify the relevant published content, remove it from both locales and generated metadata, rebuild, and verify both public hosts and affected cached assets. Track any remaining Git history, third-party links, provider logs, backups and search caches separately. The owner records the applicable provider retention period and confirms removal or expiry before closing the request. Do not promise erasure from third-party copies or rewrite repository history without owner approval.

@@ -1,6 +1,6 @@
 {
   "name": "mvneves-dev",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,19 +16,20 @@
     "dev:portless": "ASTRO_DEV_BACKGROUND=0 portless"
   },
   "dependencies": {
-    "astro": "^7.3.7"
+    "astro": "7.5.1"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.4",
-    "@types/node": "26.2.0",
-    "playwright-core": "1.63.0",
-    "typescript": "^5.9.3"
+    "@astrojs/check": "0.9.12",
+    "@types/node": "26.6.12",
+    "playwright-core": "1.66.0",
+    "typescript": "6.0.3"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.23.4"
   },
   "packageManager": "bun@1.3.14",
   "overrides": {
+    "undici": "^8.12.2",
     "sharp": "^0.35.5",
     "source-map-js": "^1.2.2",
     "http-cache-semantics": "^4.3.0",

@@ -1,9 +1,32 @@
 ---
+import Collaborations from './Collaborations.astro';
 import { pad, range, site, type Locale } from '../data/site';
 
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
-const copy = locale === 'en' ? { title: 'About', intro: 'I build where software, data, and product constraints meet.', body: ['I have been shipping production systems for three decades across banking, insurance, telecom, and government. That history is useful less as a credential than as a filter: it makes unnecessary abstraction, fragile demos, and architecture disconnected from the business harder to defend.', 'Today I build and ship products end to end: native iOS apps, public-data systems, AI products and tools for coding agents, from the first commit to the store listing. I move between mobile, backend, data platforms, edge infrastructure and teaching when the problem requires it.', 'Leadership shows up in the way a team gets clarity, makes a decision, and keeps moving. The recommendations on this site are the evidence; the projects are the current practice.'], short: 'The short version', shortHeading: 'Judgment is a technical skill.', experience: 'A working range', experienceNote: 'Not a skills wall. These are the kinds of boundaries I am comfortable crossing.', links: 'Public coordinates', linksHeading: 'Go to the source.', linksNote: 'The public work lives outside this page.', github: 'GitHub profile', linkedin: 'LinkedIn profile', teaching: 'Teaching / Conhecendo IA' } : { title: 'Sobre', intro: 'Construo onde software, dados e restrições de produto se encontram.', body: ['Há três décadas entrego sistemas de produção em bancos, seguros, telecom e governo. Essa história é menos um troféu do que um filtro: ela torna mais difícil defender abstração desnecessária, demo frágil e arquitetura desconectada do negócio.', 'Hoje construo e entrego produtos de ponta a ponta: apps iOS nativos, sistemas de dados públicos, produtos de IA e ferramentas para agentes de programação, do primeiro commit à página na loja. Transito entre mobile, backend, plataformas de dados, infraestrutura de edge e ensino quando o problema exige.', 'Liderança aparece na forma como um time ganha clareza, decide e continua avançando. As recomendações neste site são a evidência; os projetos são a prática atual.'], short: 'A versão curta', shortHeading: 'Julgamento é uma habilidade técnica.', experience: 'Uma amplitude de trabalho', experienceNote: 'Não é uma parede de skills. São fronteiras que consigo atravessar quando o problema pede.', links: 'Coordenadas públicas', linksHeading: 'Vá à fonte.', linksNote: 'O trabalho público vive fora desta página.', github: 'Perfil no GitHub', linkedin: 'Perfil no LinkedIn', teaching: 'Ensino / Conhecendo IA' };
+const copy = locale === 'en' ? {
+  title: 'About',
+  intro: 'I’m Marcus Neves. I build software, contribute to open source and teach in Brazilian Portuguese.',
+  body: [
+    'For three decades I’ve worked on production systems in banking, insurance, telecom and government. That work shaped the questions I ask before writing code. Who will use this? What happens when it breaks? Who will maintain it?',
+    'Today I build native iOS apps, public-data systems and tools for coding agents. I follow the work from the first commit through release, including the infrastructure behind it.',
+  ],
+  short: 'Experience', shortHeading: 'From banking systems to native apps',
+  experience: 'Engineering', experienceNote: 'The tools and constraints behind my projects.',
+  links: 'Elsewhere', linksHeading: 'Code, career and teaching', linksNote: 'Find my repositories, professional history and lessons.',
+  github: 'GitHub profile', linkedin: 'LinkedIn profile', teaching: 'Teaching / Conhecendo IA',
+} : {
+  title: 'Sobre',
+  intro: 'Sou Marcus Neves. Desenvolvo software, colaboro com projetos de código aberto e ensino em português.',
+  body: [
+    'Há três décadas trabalho com sistemas em produção para bancos, seguradoras, empresas de telecomunicações e governo. Essa experiência mudou as perguntas que faço antes de programar. Quem vai usar o sistema? O que acontece se ele falhar? Quem vai mantê-lo?',
+    'Hoje desenvolvo apps nativos para iOS, sistemas que usam dados públicos e ferramentas para agentes de programação. Acompanho o trabalho do primeiro commit à publicação, inclusive a infraestrutura que sustenta cada produto.',
+  ],
+  short: 'Experiência', shortHeading: 'Dos sistemas bancários aos apps nativos',
+  experience: 'Engenharia', experienceNote: 'As ferramentas e restrições por trás dos projetos.',
+  links: 'Outros canais', linksHeading: 'Código, carreira e ensino', linksNote: 'Veja meus repositórios, minha trajetória profissional e minhas aulas.',
+  github: 'Perfil no GitHub', linkedin: 'Perfil no LinkedIn', teaching: 'Ensino / Conhecendo IA',
+};
 ---
 
 <section class="page-intro">
@@ -14,15 +37,17 @@ const copy = locale === 'en' ? { title: 'About', intro: 'I build where software,
 
 <section class="section reveal">
   <div class="section-heading">
-    <div><p class="eyebrow">01 / {copy.short}</p><h2>{copy.shortHeading}</h2></div>
+    <div><p class="eyebrow">{copy.short}</p><h2>{copy.shortHeading}</h2></div>
     <p>{locale === 'en' ? 'Three decades · production systems' : 'Três décadas · sistemas de produção'}</p>
   </div>
   <div class="bio narrow">{copy.body.map((paragraph) => <p>{paragraph}</p>)}</div>
 </section>
 
+<Collaborations {locale} />
+
 <section class="section reveal">
   <div class="section-heading">
-    <div><p class="eyebrow">02 / {copy.experience}</p><h2>{locale === 'en' ? 'Boundaries I cross.' : 'Fronteiras que atravesso.'}</h2></div>
+    <div><p class="eyebrow">{copy.experience}</p><h2>{locale === 'en' ? 'Areas of practice' : 'Áreas de atuação'}</h2></div>
     <p>{copy.experienceNote}</p>
   </div>
   <ol class="index-list range-list">
@@ -38,7 +63,7 @@ const copy = locale === 'en' ? { title: 'About', intro: 'I build where software,
 
 <section class="section">
   <div class="section-heading">
-    <div><p class="eyebrow">03 / {copy.links}</p><h2>{copy.linksHeading}</h2></div>
+    <div><p class="eyebrow">{copy.links}</p><h2>{copy.linksHeading}</h2></div>
     <p>{copy.linksNote}</p>
   </div>
   <div class="coordinates">
