@@ -61,6 +61,8 @@ The staging Worker name is `mvneves-dev-staging`. This publishes the static arti
 
 ### Latest staging evidence
 
+- 1.15.0 (`v1.15.0-beta1`, `b396cd7`, 2026-12-11). Worker `f6029c8e-9b11-4947-9549-3f5c73f6c6bb` passed the remote smoke suite with only the staging workers.dev route enabled.
+
 - 1.14.0 (tag `v1.14.0-beta1` @`86e3e6c`, 2026-10-23): Worker `c0b09482-a049-4d64-ab1d-a2823fe35dab`, only workers.dev, no custom domain. `BASE_URL=https://mvneves-dev-staging.mvneves.workers.dev bun run smoke`: all browser checks passed, plus targeted live checks — `/.well-known/security.txt` 200 with `text/plain; charset=utf-8`, `/` with `Accept-Language: pt-BR` 302 `no-store`/`Vary`, same-origin `POST /lang` 204 with the `mn-lang` cookie and cross-site 403, both sponsor pages 200 with production canonicals. Artifact: 315-file `dist/` fingerprint `6c12b5c221bbf2aa27fbba48a672e126e93868c97b8fd4853b5c5f3e07dc379e` + `worker/`; the same fingerprint was served in production. Security gate record: `.scratch/security-gate/86e3e6c…/` (private).
 
 - 1.13.1 (`v1.13.1-beta1` @`a9993adb`, 2026-10-08): Worker `4e0c91cc-cf50-4736-aea9-7288f0d54ada`, only workers.dev, 100% active; all 34 smoke checks passed. Two work-index HTML responses and five CSS/JS assets equal the accepted frozen build. See `docs/project-book-v1.13.1.json`.
@@ -98,6 +100,8 @@ The staging Worker name is `mvneves-dev-staging`. This publishes the static arti
 - Remote smoke verified: App Store links by locale on `/work/dnschat/` (us) and `/pt-br/work/weathersunscreen/` (br), no ffts-grep image on `/work/cf-toolkit/`, nine skills, devtrim v0.9.6, hay 0.458, "no license yet" status on unlicensed repos, CSP without `'unsafe-inline'`.
 
 ### Latest production evidence
+
+- 1.15.0 (`26535f81127de4500375438a79538ab7565f5843`, 2026-12-11). Worker `86862bee-eb86-4063-8126-a1f2657e0b6e` on both custom domains. The release tree `2db806f6ac00e446261994d3e0ed77a38b3df4c5` matches staging. The first apex smoke sampled the terminal during the opening transform. Six independent checks with the animation finished showed no movement at 390 or 1440 px. The regression test now waits for the transform before making the same exact comparison.
 
 - 1.14.0 (tag `v1.14.0` @`5772b27`, 2026-10-23): Worker `3212ed7e-bc4b-41fc-bf7e-4e5c9b450d6d`, only `mvneves.dev` and `www.mvneves.dev`, 100% active. All browser checks passed separately on each origin (`BASE_URL=https://mvneves.dev bun run smoke`, `BASE_URL=https://www.mvneves.dev bun run smoke`). Live: `/sponsor/` and `/pt-br/sponsor/` 200; `/.well-known/security.txt` 200 with `text/plain; charset=utf-8` on both hosts; `/` pt-BR 302 `no-store`/`Vary`/Permissions-Policy with no copied `cf-cache-status`; `/lang` same-origin 204 cookie, cross-site 403. PR #10 squash-merged as `5772b27` (tree differs from the audited tree only by the README last-seen timestamp; rebuilt artifact fingerprint unchanged: 315 files, `6c12b5c2…379e`). Security gate: WAIVED for SEC-02, SEC-12, SEC-17, SEC-21, CMP-06, `gate:readiness`, `gate:release-contract` (owner decision 2026-10-23, expiry 2026-11-30); independent acceptance passed. [Source CI passed](https://github.com/mneves75/mneves75/actions/runs/40008430751). Rollback: `wrangler rollback 922789b4-863f-48d3-a4f1-5244079a4350 --env="" --config wrangler.jsonc` restores 1.13.1; rollback was not executed.
 
