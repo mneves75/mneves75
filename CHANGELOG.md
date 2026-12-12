@@ -16,6 +16,8 @@ All notable changes to this repository are documented here. The format follows
 
 ## [1.15.0] - 2026-12-11
 
+Staging `v1.15.0-beta1` at `b396cd7` ran Worker `f6029c8e-9b11-4947-9549-3f5c73f6c6bb`. Production at `26535f8` runs Worker `86862bee-eb86-4063-8126-a1f2657e0b6e` on the apex and www. The approved Git trees match.
+
 ### Changed
 
 - Show bilingual open-source work on Home and About with links distinguishing accepted changes, coauthorship, proposals and forks.
