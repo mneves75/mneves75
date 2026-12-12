@@ -284,9 +284,22 @@ for (const path of ['/', '/pt-br/']) {
     await previous.tap();
     await checkProject('hay');
     await next.tap();
+    await checkProject('msx-expert-xp800');
     await link.click();
     assert.equal(new URL(page.url()).pathname, `${path}work/msx-expert-xp800/`);
   }, { hasTouch: true, reducedMotion: 'reduce', viewport: { width: 360, height: 800 } });
+
+  await check(`home computer respects pause and changes projects with a mouse ${path}`, async page => {
+    await page.goto(`${base}${path}`);
+    const computer = page.locator('[data-computer]');
+    const moving = () => computer.evaluate(el => el.getAnimations({ subtree: true }).length);
+    assert.ok(await moving() > 0, 'expected the screen animation');
+    await page.click('[data-motion-toggle]');
+    assert.equal(await moving(), 0, 'screen still animating after pause');
+    await computer.getByRole('button').last().click();
+    assert.equal(await computer.getByRole('link').getAttribute('href'), `${path}work/dnschat/`);
+    assert.equal(await moving(), 0, 'changing project ignored pause');
+  }, { reducedMotion: 'no-preference', viewport: { width: 1440, height: 900 } });
 
   const context = await browser.newContext({ javaScriptEnabled: false, locale: 'en-US' });
   try {
