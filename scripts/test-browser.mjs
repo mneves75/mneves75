@@ -394,6 +394,8 @@ await check('terminal stops writing once closed', async (page) => {
   await page.clock.runFor(550);
   assert.match(await page.textContent('#mn-screen') ?? '', /to see available commands/);
   const input = page.locator('#mn-input');
+  // Playwright's virtual clock drives boot timers, but the opening CSS transform runs on the compositor.
+  await page.locator('.crt-panel').evaluate(panel => Promise.all(panel.getAnimations().map(animation => animation.finished.then(() => undefined))));
   const beforeHelp = await input.boundingBox();
   await page.keyboard.type('help');
   await page.keyboard.press('Enter');
