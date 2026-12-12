@@ -1,4 +1,5 @@
 ---
+import PageIntro from './PageIntro.astro';
 import { recommendations, type Locale } from '../data/site';
 
 interface Props { locale: Locale; }
@@ -8,11 +9,7 @@ const copy = locale === 'en'
   : { title: 'Recomendações', intro: 'Relatos de pessoas que trabalharam comigo.', heading: 'O que dizem meus colegas' };
 ---
 
-<section class="page-intro">
-  <p class="eyebrow">MN://SIGNAL</p>
-  <h1>{copy.title}</h1>
-  <p class="lede">{copy.intro}</p>
-</section>
+<PageIntro title={copy.title} intro={copy.intro} icon="recommendations" />
 
 <section class="section">
   <div class="section-heading">
@@ -32,8 +29,6 @@ const copy = locale === 'en'
 </section>
 
 <style>
-  .page-intro h1 { max-width: 20ch; }
-
   .ledger { border-top: 1px solid var(--line); }
   .recommendation { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1.4rem 2.4rem; border-bottom: 1px solid var(--line); padding-block: 2.4rem; }
   .who { display: grid; align-content: start; gap: .35rem; }

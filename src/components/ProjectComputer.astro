@@ -1,0 +1,175 @@
+---
+import { href, projects, type Locale } from '../data/site';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const selection = ['msx-expert-xp800', 'dnschat', 'hay'].map(slug => {
+  const project = projects.find(p => p.slug === slug);
+  if (!project) throw new Error(`Missing home project: ${slug}`);
+  return project;
+});
+const previous = locale === 'en' ? 'Previous project' : 'Projeto anterior';
+const next = locale === 'en' ? 'Next project' : 'Próximo projeto';
+---
+
+<figure data-computer>
+  <svg class="workstation" viewBox="0 0 600 466" aria-hidden="true" stroke="#171a20" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+    <defs>
+      <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.1" stroke="none" fill="#202329" />
+      </pattern>
+      <pattern id="raster" width="2" height="4" patternUnits="userSpaceOnUse">
+        <path d="M0 0H2" stroke="#080d13" opacity=".22" stroke-width="1.7" />
+      </pattern>
+      <path id="star" d="M0-16V16M-16 0H16" />
+      <g id="key" stroke-width="1.65">
+        <path d="M0 0v5h15V0l-2-5H2Z" fill="#a3a8ab" />
+        <rect x="1" y="-6" width="13" height="7" rx="1" fill="currentColor" />
+      </g>
+    </defs>
+
+    <!-- The contact shadow, cables and peripheral devices share the case's two axes. -->
+    <path d="m20 358 213-95 249 15 98 41-193 94-67 35Z" fill="url(#dots)" stroke="none" opacity=".46" />
+    <g fill="none" stroke="var(--ink-soft)" stroke-width="6">
+      <path d="M176 318C51 310 51 254 101 252s5 62-19 94M487 298c95-55 119 37 34 51-68 11-34 35-62 49"/>
+      <path d="M100 253c23 0 28 14 21 30M535 289c33-5 41 18 26 36" stroke="#879097" stroke-width="1.7"/>
+    </g>
+    <g stroke="var(--signal)" fill="none" stroke-width="4.5">
+      <use href="#star" transform="translate(89 125)"/>
+      <use href="#star" transform="translate(111 89) scale(.48)"/>
+      <use href="#star" transform="translate(558 195) scale(.72)"/>
+      <path d="m435 41 11-21m4 36 24-10"/>
+    </g>
+    <g stroke="var(--ink)">
+      <use href="#star" transform="translate(62 202) scale(.55)"/>
+      <use href="#star" transform="translate(544 228) scale(.37)"/>
+    </g>
+
+    <!-- Base and drive. -->
+    <path d="m137 324 245 69 137-61v-25l-372-31Z" fill="#20242b"/>
+    <path d="m126 265 260 73 139-57-260-74Z" fill="#f9faf7"/>
+    <path d="M386 338v47l139-59v-45Z" fill="#929ba1"/>
+    <path d="M126 265v47l260 73v-47Z" fill="#dfe3e2"/>
+    <g transform="matrix(1 .281 0 1 126 265)">
+      <rect x="14" y="12" width="25" height="22" rx="3" fill="#ff5826"/>
+      <path d="M27 16v8" stroke="#fff" stroke-width="2"/>
+      {Array.from({ length: 8 }, (_, i) => <path d={`M${55 + 6*i} 17v14`} />)}
+      <rect x="132" y="9" width="113" height="28" rx="2" fill="#a5acaf" stroke-width="2"/>
+      <path d="M140 20h95" stroke-width="6"/>
+      <path d="M215 29h17"/>
+      <path d="M141 29h6" stroke="#ff4a18"/>
+    </g>
+    <path d="M161 251v15l216 61 117-50v-16Z" fill="#252932"/>
+
+    <!-- Monitor shell. -->
+    <path d="M144 68 269 15q6-3 14-1l224 63q10 3 10 15v180q0 9-8 12l-121 52-129-158Z" fill="#f8f9f6"/>
+    <path d="m386 131 129-52q5 4 5 14v179q0 9-9 13l-126 53Z" fill="#abb2b6"/>
+    <path d="m391 302 128-54v28q0 5-8 9l-124 52Z" fill="url(#dots)" stroke="none" opacity=".42"/>
+    <path d="m411 122 0 202" fill="none" stroke-width="2"/>
+    <g transform="matrix(1 -.42 0 1 424 142)">
+      {Array.from({ length: 12 }, (_, i) => <path d={`M${i*7} 0v54`} stroke-width="3.5" />)}
+      {Array.from({ length: 6 }, (_, i) => <path d={`M38 ${112+i*5}h42`} stroke-width="2.6" />)}
+    </g>
+    <path d="m235 44 153 43m-142-48 153 43m-142-48 153 43" fill="none" stroke="#8b9498" stroke-width="2.5"/>
+    <g transform="matrix(1 .28 0 1 140 63)">
+      <rect width="253" height="209" rx="12" fill="#e4e8e6"/>
+      <path d="M5 196V14Q5 5 14 5h224" fill="none" stroke="#fff" stroke-width="5"/>
+      <rect x="15" y="15" width="223" height="163" rx="19" fill="#90999d" stroke-width="2"/>
+      <path d="M18 165 34 148l188 1 13 13q-3 13-16 13H33q-11 0-15-10Z" fill="#f9faf7" stroke="none"/>
+      <rect x="23" y="22" width="207" height="147" rx="18" fill="#191e25"/>
+      <path d="M31 133V43q0-13 15-13h127" fill="none" stroke="#363f48" stroke-width="5"/>
+
+      <!-- One pixel drawing per project, in the order of the caption links. -->
+      <g fill="#ff6530" stroke="none">
+        <g data-screen="msx-expert-xp800" class="active">
+          <path d="M119 43h15v14h-4v10h39v9h9v13h10v32h-10v11h-11v10H86v-10H76v-11H65V89h11V76h9v-9h38V57h-4Z"/>
+          <path d="M87 84h79v38H87Z" fill="#191e25"/>
+          <path class="eyes" d="M99 91h12v19H99zm43 0h12v19h-12z" fill="#fff"/>
+          <path d="M116 108v5h21v-5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="square"/>
+          <path d="M49 58h6v9h9v6h-9v9h-6v-9h-9v-6h9zm151 52h5v7h7v5h-7v7h-5v-7h-7v-5h7z" fill="#fff"/>
+        </g>
+        <g data-screen="dnschat">
+          <path d="M67 53h118v9h10v58h-10v9h-53l-27 21v-21H67v-9H57V62h10Z"/>
+          <path d="M86 84h15v15H86zm33 0h15v15h-15zm33 0h15v15h-15z" fill="#191e25"/>
+        </g>
+        <g data-screen="hay">
+          <path d="M91 41h46v9h12v11h10v45h-10v10l34 34h-23l-24-24H91v-10H79v-11H69V61h10V50h12Zm4 17v7h-9v36h9v8h37v-8h10V65h-10v-7Z" fill-rule="evenodd"/>
+          <path d="M100 76h28v13h-28z" fill="#fff"/>
+        </g>
+      </g>
+      <rect x="23" y="22" width="207" height="147" rx="18" fill="url(#raster)" stroke="none"/>
+      <path d="M22 197v-11l6 6 6-6v11m5 0v-11l10 11v-11" fill="none" stroke-width="3.2"/>
+      <rect x="210" y="187" width="22" height="8" rx="2" fill="#ff5826" stroke-width="2"/>
+    </g>
+
+    <!-- Keyboard, including a copper Escape and space bar. -->
+    <path d="m46 361 249 70 92-42v15l-92 42-249-70Z" fill="#959da3"/>
+    <path d="m46 361 91-41 250 69-92 42Z" fill="#e3e6e4"/>
+    <path d="M295 431v14"/>
+    <g transform="matrix(1 .28 0 1 135 330)">
+      {[0,1,2,3].map(row =>
+        <g transform={`translate(${-19*row} ${13.5*row})`}>
+          {Array.from({ length: 13 }, (_, col) => (
+            (row !== 3 || col < 3 || col > 9) &&
+              <use href="#key" x={col*18} color={row === 0 && col === 0 ? '#ff5826' : col === 12 || col === 0 ? '#69727c' : '#fff'}/>
+          ))}
+        </g>
+      )}
+      <path d="M-3 40v6h122v-7l-3-4H0Z" fill="#c84218" stroke-width="1.8"/>
+      <rect x="-2" y="34" width="120" height="7" fill="#ff6329" stroke-width="1.8"/>
+    </g>
+    <path d="M408 419q-13-10 6-19l42-19q12-5 30 3 17 11-2 23l-37 18q-19 9-39-6Z" fill="#8f989f"/>
+    <path d="M406 414q-9-12 9-21l36-16q16-7 33 3 12 9-3 19l-36 17q-24 12-39-2Z" fill="#f8f9f6"/>
+    <path d="m439 382 39 18m-20-10 21-11" fill="none" stroke-width="2"/>
+  </svg>
+  <figcaption>
+    <button type="button" hidden aria-label={previous}>
+      <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M17 10H3m6-6-6 6 6 6"/></svg>
+    </button>
+    <span aria-live="polite" aria-atomic="true">
+      {selection.map(({ slug, title }, index) => (
+        <a href={href(locale, `/work/${slug}/`)} hidden={index !== 0}>{title}
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg>
+        </a>
+      ))}
+    </span>
+    <button type="button" hidden aria-label={next}>
+      <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+    </button>
+  </figcaption>
+</figure>
+
+<script>
+  const computer = document.querySelector('[data-computer]');
+  if (computer) {
+    const links = computer.querySelectorAll('a');
+    const screens = computer.querySelectorAll('[data-screen]');
+    let current = 0;
+    computer.querySelectorAll('button').forEach((button, index) => {
+      button.addEventListener('click', () => {
+        current = (current + (index ? 1 : -1) + links.length) % links.length;
+        links.forEach((link, i) => {
+          link.hidden = i !== current;
+          screens[i].classList.toggle('active', i === current);
+        });
+      });
+      button.hidden = false;
+    });
+  }
+</script>
+
+<style>
+  figure { min-width: 0; margin: 0; }
+  .workstation { display: block; width: 100%; height: auto; }
+  [data-screen]:not(.active) { display: none; }
+  figcaption { display: flex; align-items: center; justify-content: center; gap: .75rem; margin-top: .6rem; }
+  figcaption svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.7; }
+  button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; background: var(--paper-soft); border: 1px solid var(--line-strong); border-radius: 7px; }
+  button:hover, button:focus-visible { color: var(--signal-text); border-color: currentColor; }
+  figcaption span { width: min(57%, 15rem); }
+  a { display: flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: .42rem; text-align: center; font-size: clamp(.8rem, 1.1vw, .96rem); font-weight: 650; line-height: 1.15; }
+  a svg { color: var(--signal-text); width: .95rem; flex: none; }
+  a:hover { color: var(--signal-text); }
+  :global(html[data-motion='on']) .eyes { transform-origin: 125px 100px; animation: blink 5s infinite; }
+  @keyframes blink { 0%, 47%, 51%, 100% { transform: scaleY(1); } 49% { transform: scaleY(.08); } }
+</style>

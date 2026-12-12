@@ -6,7 +6,13 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
-- Wait for the terminal opening animation before comparing its input position. Playwright advances the boot timers separately from CSS animations.
+## [1.16.0] - 2026-12-11
+
+### Changed
+
+- Lead both home pages with the name, an original interactive computer and six project covers. Keep the selected project link usable without JavaScript and the controls accessible by touch and keyboard.
+- Carry the pixel character, typography and color system through the navigation, page introductions, project pages and social previews.
+- Wait for the terminal’s opening animation before checking input geometry in Chrome.
 
 ## [1.15.0] - 2026-12-11
 

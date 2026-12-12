@@ -262,6 +262,56 @@ await check(`no CSP violations on ${pages.length} pages and both 404s; both lang
   }
 }, {}, { visitsMissingRoutes: true });
 
+for (const path of ['/', '/pt-br/']) {
+  await check(`home computer links to the displayed project by keyboard and touch ${path}`, async page => {
+    await page.goto(`${base}${path}`);
+    const computer = page.locator('[data-computer]');
+    assert.equal(await computer.isVisible(), true, 'missing project computer');
+    const next = computer.getByRole('button', { name: path === '/' ? 'Next project' : 'Próximo projeto' });
+    const previous = computer.getByRole('button', { name: path === '/' ? 'Previous project' : 'Projeto anterior' });
+    const link = computer.getByRole('link');
+    const screen = computer.locator('[data-screen]:visible');
+    const checkProject = async (/** @type {string} */ slug) => {
+      assert.equal(await screen.count(), 1);
+      assert.equal(await screen.getAttribute('data-screen'), slug);
+      assert.equal(await link.getAttribute('href'), `${path}work/${slug}/`);
+    };
+    await checkProject('msx-expert-xp800');
+    await next.press('Enter');
+    assert.equal(await next.evaluate(el => document.activeElement === el), true);
+    await checkProject('dnschat');
+    await previous.tap();
+    await previous.tap();
+    await checkProject('hay');
+    await next.tap();
+    await checkProject('msx-expert-xp800');
+    await link.click();
+    assert.equal(new URL(page.url()).pathname, `${path}work/msx-expert-xp800/`);
+  }, { hasTouch: true, reducedMotion: 'reduce', viewport: { width: 360, height: 800 } });
+
+  await check(`home computer respects pause and changes projects with a mouse ${path}`, async page => {
+    await page.goto(`${base}${path}`);
+    const computer = page.locator('[data-computer]');
+    const moving = () => computer.evaluate(el => el.getAnimations({ subtree: true }).length);
+    assert.ok(await moving() > 0, 'expected the screen animation');
+    await page.click('[data-motion-toggle]');
+    assert.equal(await moving(), 0, 'screen still animating after pause');
+    await computer.getByRole('button').last().click();
+    assert.equal(await computer.getByRole('link').getAttribute('href'), `${path}work/dnschat/`);
+    assert.equal(await moving(), 0, 'changing project ignored pause');
+  }, { reducedMotion: 'no-preference', viewport: { width: 1440, height: 900 } });
+
+  const context = await browser.newContext({ javaScriptEnabled: false, locale: 'en-US' });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${base}${path}`);
+    const computer = page.locator('[data-computer]');
+    assert.equal(await computer.locator('button:visible').count(), 0, 'inactive controls without JS');
+    assert.equal(await computer.locator(`a[href="${path}work/msx-expert-xp800/"]`).isVisible(), true);
+  } catch (error) { fail(`home computer without JS ${path}`, error); }
+  finally { await context.close(); }
+}
+
 await check('missing /pt-br/ route serves the localized 404', async (page) => {
   const response = await page.goto(`${base}/pt-br/missing/`);
   assert.equal(response?.status(), 404);

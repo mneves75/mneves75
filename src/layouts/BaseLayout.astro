@@ -88,8 +88,8 @@ const jsonLd = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f6f7f8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0e0e0d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fafbf9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101318" media="(prefers-color-scheme: dark)" />
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <>
       <meta name="robots" content="max-image-preview:large" />
@@ -148,7 +148,11 @@ const jsonLd = {
     <header class="site-header">
       <div class="header-row">
         <a class="brand" href={href(locale, '/')}>
-          <span class="brand-chip" aria-hidden="true">MN</span>
+          <svg class="brand-chip" viewBox="0 0 36 32" fill="none" aria-hidden="true">
+            <path d="M16 0h4v5h-4zM5 7h26v4h4v14h-4v4H5v-4H1V11h4Z" fill="currentColor"/>
+            <path d="M8 13h20v10H8Z" fill="#14171c"/>
+            <path d="M12 15h3v5h-3zm9 0h3v5h-3z" fill="white"/>
+          </svg>
           <span>mvneves<span class="tld">.dev</span></span>
         </a>
         <nav class="nav" aria-label={locale === 'en' ? 'Primary navigation' : 'Navegação principal'}>
@@ -160,7 +164,9 @@ const jsonLd = {
         </nav>
         <div class="header-tools">
           <a class="header-control" href={href(otherLocale, alternatePath)} data-lang-switch={otherLocale} aria-label={otherLocale === 'en' ? 'EN — switch to English' : 'PT — mudar para português'}>{localeConfig[otherLocale].short}</a>
-          <button class="header-control" type="button" data-theme-toggle aria-label={ui.theme}>◐</button>
+          <button class="header-control" type="button" data-theme-toggle aria-label={ui.theme}>
+            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>
+          </button>
           <button class="header-control motion-control" type="button" data-motion-toggle aria-pressed="false" aria-label={ui.motion}><span aria-hidden="true" class="motion-glyph"></span></button>
           <button class="header-control" type="button" data-command-open aria-haspopup="dialog" aria-label={'⌘K — ' + ui.palette}>⌘K</button>
         </div>

@@ -1,4 +1,5 @@
 ---
+import PageIntro from './PageIntro.astro';
 import { site, type Locale } from '../data/site';
 
 interface Props { locale: Locale; }
@@ -14,11 +15,7 @@ const channels = [
 ];
 ---
 
-<section class="page-intro">
-  <p class="eyebrow">MN://CONTACT</p>
-  <h1>{copy.title}</h1>
-  <p class="lede">{copy.intro}</p>
-</section>
+<PageIntro title={copy.title} intro={copy.intro} icon="contact" />
 
 <section class="section reveal">
   <div class="section-heading">
