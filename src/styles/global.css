@@ -56,40 +56,37 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Tokens — "Working Instrument v3: terminal on paper".
-   Warm paper + graphite ink, one copper signal, dark terminal panels that
-   stay dark in both themes. --signal is for fills/graphics; --signal-text
-   is the AA-checked variant for small text.
+   Ink, copper and the graphite screen. --signal-text is for small text.
 --------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
-  --paper: #f6f7f8;
+  --paper: #fafbf9;
   --paper-soft: #ffffff;
   --paper-deep: #e9ebed;
-  --ink: #1a1a18;
-  --ink-soft: #3a3a36;
-  --muted: #6b6b66;
-  --line: #d8d6d0;
-  --line-strong: #b3b0a8;
-  --signal: #c8481f;
-  --signal-text: #a83a16;
+  --ink: #14171c;
+  --ink-soft: #383f49;
+  --muted: #59616c;
+  --line: #d6dada;
+  --line-strong: #acb3b8;
+  --signal: #d84213;
+  --signal-text: #b63009;
   --focus: #215cf3;
   /* Text on a --signal fill, and the accent glyph on an --ink fill (both AA in each theme). */
   --on-signal: #ffffff;
-  --on-ink-accent: #ff6b35;
+  --on-ink-accent: #ff7042;
 
   /* Terminal panels: theme-invariant dark surfaces */
   --term-bg: #1a1d22;
   --term-bg-deep: #15181d;
   --term-border: #2b3038;
   --term-text: #c8cdd4;
-  --term-muted: #828a94;
-  --term-accent: #ff6b35;
+  --term-muted: #9ea9b6;
+  --term-accent: #ff7042;
   --term-cmd: #8ecf7a;
   --term-str: #e6c060;
-  --radius-panel: 6px;
+  --radius-panel: 10px;
 
-  --max: 1160px;
+  --max: 1280px;
   --gutter: clamp(1.1rem, 3.5vw, 3rem);
   --display: 'Archivo', system-ui, sans-serif;
   --body: 'Archivo', system-ui, sans-serif;
@@ -100,7 +97,7 @@
   --step-2: clamp(1.75rem, 1.35rem + 1.7vw, 2.9rem);
   --step-3: clamp(2.4rem, 1.9rem + 3.4vw, 5.2rem);
   --step-4: clamp(2.9rem, 2.2rem + 5.2vw, 7.4rem);
-  --sp-section: clamp(4.5rem, 9vw, 8rem);
+  --sp-section: clamp(3rem, 6vw, 5rem);
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --t-fast: 180ms var(--ease-out);
   --t-med: 320ms var(--ease-out);
@@ -108,37 +105,37 @@
 
 html[data-theme='dark'] {
   color-scheme: dark;
-  --paper: #0e0e0d;
-  --paper-soft: #161614;
-  --paper-deep: #1c1c1a;
-  --ink: #f0ece0;
-  --ink-soft: #d6d1c4;
-  --muted: #918e84;
-  --line: #262624;
-  --line-strong: #3d3c38;
-  --signal: #ff6b35;
-  --signal-text: #ff6b35;
+  --paper: #101318;
+  --paper-soft: #171c23;
+  --paper-deep: #212733;
+  --ink: #f7f8f6;
+  --ink-soft: #d1d7dd;
+  --muted: #a7b2bf;
+  --line: #303841;
+  --line-strong: #515d68;
+  --signal: #ff7042;
+  --signal-text: #ff7042;
   --focus: #8eb0ff;
-  --on-signal: #0e0e0d;
-  --on-ink-accent: #a83a16;
+  --on-signal: #101318;
+  --on-ink-accent: #b63009;
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]) {
     color-scheme: dark;
-    --paper: #0e0e0d;
-    --paper-soft: #161614;
-    --paper-deep: #1c1c1a;
-    --ink: #f0ece0;
-    --ink-soft: #d6d1c4;
-    --muted: #918e84;
-    --line: #262624;
-    --line-strong: #3d3c38;
-    --signal: #ff6b35;
-    --signal-text: #ff6b35;
+    --paper: #101318;
+    --paper-soft: #171c23;
+    --paper-deep: #212733;
+    --ink: #f7f8f6;
+    --ink-soft: #d1d7dd;
+    --muted: #a7b2bf;
+    --line: #303841;
+    --line-strong: #515d68;
+    --signal: #ff7042;
+    --signal-text: #ff7042;
     --focus: #8eb0ff;
-    --on-signal: #0e0e0d;
-    --on-ink-accent: #a83a16;
+    --on-signal: #101318;
+    --on-ink-accent: #b63009;
   }
 }
 
@@ -200,7 +197,7 @@ p, li, blockquote { text-wrap: pretty; }
 /* Release stage for anything not live: a text label, never colour alone. */
 .stage-badge { display: inline-block; border: 1px solid currentColor; padding: .05rem .4rem; color: var(--ink-soft); font-family: var(--mono); font-size: .62rem; letter-spacing: .06em; line-height: 1.5; text-transform: uppercase; white-space: nowrap; }
 .idx { color: var(--signal-text); font-family: var(--mono); font-size: .72rem; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
-.display { font-family: var(--display); font-weight: 700; letter-spacing: -.045em; line-height: .96; }
+.display { font-family: var(--display); font-weight: 700; letter-spacing: -.04em; line-height: .96; }
 .muted { color: var(--muted); }
 .narrow { max-width: 68ch; }
 .rule { height: 1px; border: 0; margin: 0; background: var(--line); }
@@ -211,13 +208,14 @@ p, li, blockquote { text-wrap: pretty; }
 .site-header, .site-footer, .page-shell { width: min(100%, var(--max)); min-width: 0; margin-inline: auto; padding-inline: var(--gutter); }
 .section { position: relative; padding-block: var(--sp-section); }
 .section + .section { border-top: 1px solid var(--line); }
-.section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 2rem; margin-bottom: 2.6rem; border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
+.section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 2rem; margin-bottom: 2rem; }
 .section-heading h2 { margin: 0; font-size: var(--step-2); letter-spacing: -.04em; }
-.section-heading > p { max-width: 34ch; margin: 0; color: var(--muted); font-family: var(--mono); font-size: .72rem; letter-spacing: .04em; text-align: right; text-transform: uppercase; }
+.section-heading > p { max-width: 39ch; margin: 0; color: var(--muted); font-size: 1rem; text-align: right; }
 .eyebrow { margin: 0 0 .9rem; color: var(--signal-text); font-family: var(--mono); font-size: .72rem; font-variant-numeric: tabular-nums; letter-spacing: .1em; text-transform: uppercase; }
-.page-intro { padding-block: clamp(3rem, 7vw, 6rem) clamp(2rem, 5vw, 4.5rem); border-bottom: 1px solid var(--line); }
-.page-intro h1 { max-width: 18ch; margin: .9rem 0 0; overflow-wrap: anywhere; font-size: var(--step-4); font-weight: 800; letter-spacing: -.045em; line-height: .98; }
-.page-intro .lede { max-width: 56ch; margin: 1.2rem 0 0; color: var(--ink-soft); font-size: var(--step-1); }
+.page-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1.25rem; padding-block: clamp(2rem, 5vw, 4.5rem); border-bottom: 2px solid var(--ink); }
+.page-intro h1 { margin: 0; overflow-wrap: anywhere; font-size: clamp(2rem, 7.2vw, 6rem); font-weight: 820; letter-spacing: -.04em; line-height: .98; }
+.page-intro > svg { grid-column: 2; grid-row: 1 / 3; width: clamp(4rem, 12vw, 9rem); }
+.page-intro .lede { grid-column: 1; max-width: 56ch; margin: 1.2rem 0 0; color: var(--ink-soft); font-size: var(--step-1); }
 .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 2.2rem; }
 
 /* ---------------------------------------------------------------------------
@@ -232,25 +230,12 @@ p, li, blockquote { text-wrap: pretty; }
   border-bottom: 1px solid var(--line);
   background: var(--paper);
 }
-.header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-width: 0; min-height: 4.25rem; max-width: var(--max); margin-inline: auto; }
-.brand { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; font-family: var(--mono); font-size: .85rem; font-weight: 700; letter-spacing: -.02em; }
-.brand-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  border-radius: 4px;
-  background: var(--signal);
-  color: var(--on-signal);
-  font-family: var(--mono);
-  font-size: .68rem;
-  font-weight: 700;
-  letter-spacing: 0;
-}
+.header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-width: 0; min-height: 4.25rem; max-width: calc(var(--max) - 2 * var(--gutter)); margin-inline: auto; }
+.brand { display: inline-flex; flex: none; align-items: center; gap: .6rem; font-size: 1.17rem; font-weight: 760; letter-spacing: -.035em; }
+.brand-chip { width: 2.2rem; height: auto; color: var(--signal); }
 .brand .tld { color: var(--signal-text); }
 .nav { display: flex; align-items: center; gap: clamp(.9rem, 2.2vw, 1.9rem); }
-.nav a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink-soft); font-size: .85rem; font-weight: 600; line-height: 1.15; }
+.nav a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink-soft); font-size: .92rem; font-weight: 580; line-height: 1.15; }
 .nav a:hover, .nav a:focus-visible { color: var(--ink); }
 .nav a { position: relative; padding-block: .3rem; }
 /* Hover (thin, neutral) and current page (thick, copper) must stay visually
@@ -263,9 +248,11 @@ p, li, blockquote { text-wrap: pretty; }
 .nav a[aria-current] { color: var(--ink); }
 .nav a[aria-current]::after { height: 2px; background: var(--signal); transform: scaleX(1); transform-origin: left; }
 .header-tools { display: flex; align-items: center; gap: .55rem; }
-.header-control { display: inline-flex; align-items: center; justify-content: center; min-width: 2.25rem; min-height: 2.25rem; border: 1px solid transparent; background: transparent; padding: .25rem .45rem; color: var(--ink-soft); cursor: pointer; font-family: var(--mono); font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; transition: color var(--t-fast), border-color var(--t-fast); }
+.header-control { display: inline-flex; align-items: center; justify-content: center; min-width: 2.25rem; min-height: 2.25rem; border: 1px solid transparent; background: transparent; padding: .25rem .45rem; color: var(--ink-soft); cursor: pointer; font-size: .95rem; font-weight: 600; transition: color var(--t-fast), border-color var(--t-fast); }
+.header-control { border-radius: 6px; font-size: .8rem; }
+.header-control[data-command-open] { border-color: var(--line); background: var(--paper-soft); letter-spacing: 0; }
 .header-control:hover, .header-control:focus-visible { border-color: var(--line-strong); color: var(--ink); }
-.motion-glyph::before { content: '❚❚'; letter-spacing: -.12em; }
+.motion-glyph::before { content: '❚❚'; letter-spacing: .02em; }
 /* Keyed on data-motion (set before first paint), not aria-pressed (synced later), so a paused page never flashes ❚❚. */
 html:not([data-motion='on']) .motion-glyph::before { content: '▶'; letter-spacing: 0; }
 /* Reduced-motion users already get no animation; the pause control would do nothing for them. */
@@ -285,27 +272,26 @@ html:not([data-motion='on']) .motion-glyph::before { content: '▶'; letter-spac
   gap: .65rem;
   border: 1px solid var(--ink);
   background: var(--ink);
-  padding: .65rem 1.05rem;
+  padding: .68rem 1.2rem;
+  border-radius: 7px;
   color: var(--paper);
-  font-family: var(--mono);
-  font-size: .7rem;
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  font-weight: 620;
+  font-size: .97rem;
   transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
 }
 /* Decorative glyphs: `content: 'x' / ''` keeps them out of accessible names; the plain declaration
    before it is the fallback for browsers that reject the alt-text syntax. Same pattern site-wide. */
-.button::after { content: '↗'; content: '↗' / ''; color: var(--on-ink-accent); }
+.button::after { content: '↗'; content: '↗' / ''; font-size: 1.15em; color: var(--on-ink-accent); }
 .button:hover, .button:focus-visible { border-color: var(--signal); background: var(--signal); color: var(--on-signal); }
 .button:hover::after, .button:focus-visible::after { color: var(--on-signal); }
 .button.secondary { border-color: var(--line-strong); background: transparent; color: var(--ink-soft); }
 .button.secondary::after { color: var(--signal-text); }
-.text-link { display: inline-flex; align-items: center; gap: .8rem; border-bottom: 1px solid var(--line-strong); padding-block: .5rem; color: var(--ink-soft); font-family: var(--mono); font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; transition: color var(--t-fast), border-color var(--t-fast); }
+.text-link { display: inline-flex; align-items: center; gap: .8rem; border-bottom: 1px solid var(--line-strong); padding-block: .5rem; color: var(--ink-soft); font-weight: 600; font-size: .95rem; transition: color var(--t-fast), border-color var(--t-fast); }
 .text-link::after { color: var(--signal-text); content: '↗'; content: '↗' / ''; }
 .text-link:hover, .text-link:focus-visible { border-color: var(--signal); color: var(--signal-text); }
 
 /* ---------------------------------------------------------------------------
-   Editorial index rows — the ledger pattern (home featured + work index).
+   Editorial rows for links and areas of practice.
    Columns are set per page; the base gives rhythm, rules and hover.
 --------------------------------------------------------------------------- */
 .index-list { border-top: 1px solid var(--line); }
@@ -434,16 +420,24 @@ html[data-motion='on'] .reveal.is-in { opacity: 1; transform: none; }
 /* ---------------------------------------------------------------------------
    Responsive
 --------------------------------------------------------------------------- */
-@media (max-width: 920px) {
+@media (max-width: 1000px) {
   .nav { gap: .8rem; }
+  .nav a { font-size: .82rem; }
+  .header-tools { gap: .18rem; }
+  .brand { font-size: 1rem; }
 }
-@media (max-width: 700px) {
+@media (max-width: 850px) {
   html { scroll-padding-block-start: 7.5rem; }
   .header-row { flex-wrap: wrap; gap: .3rem 1rem; padding-block: .4rem .2rem; }
   /* order:1 pushes the nav past .header-tools so it wraps onto its own flow line. */
   .nav { order: 1; flex-basis: 100%; display: flex; justify-content: space-between; gap: .35rem; min-width: 0; }
   .nav a { justify-content: center; min-width: 0; overflow-wrap: anywhere; font-size: .78rem; text-align: center; }
-  .page-intro h1 { max-width: 100%; font-size: clamp(2rem, 10vw, 4.4rem); overflow-wrap: anywhere; }
+  .page-intro > svg { grid-row: 1; width: 3rem; }
+  .page-intro .lede { grid-column: 1 / -1; }
+  .page-intro { column-gap: .75rem; }
+  .page-recommendations .page-intro { grid-template-columns: 1fr; }
+  .page-recommendations .page-intro > svg { display: none; }
+  .page-recommendations .page-intro h1 { font-size: 8.5vw; }
   .section-heading { display: block; }
   .section-heading > p { margin-top: .7rem; text-align: left; }
   .index-row { gap: .8rem; }
@@ -454,8 +448,13 @@ html[data-motion='on'] .reveal.is-in { opacity: 1; transform: none; }
 }
 /* Brand + four header controls stay on one row down to the 320px minimum. */
 @media (max-width: 380px) {
-  .header-row { gap: .4rem; }
+  .header-row { gap: .3rem; }
+  .cta-row .button { padding-inline: .8rem; font-size: .88rem; }
+  .cta-row .text-link { gap: .35rem; font-size: .85rem; }
+  .brand { gap: .32rem; font-size: .91rem; }
+  .brand-chip { width: 1.8rem; }
   .header-tools { gap: .15rem; }
+  .nav a { font-size: .71rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

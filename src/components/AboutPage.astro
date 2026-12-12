@@ -1,6 +1,7 @@
 ---
+import PageIntro from './PageIntro.astro';
 import Collaborations from './Collaborations.astro';
-import { pad, range, site, type Locale } from '../data/site';
+import { range, site, type Locale } from '../data/site';
 
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
@@ -11,9 +12,9 @@ const copy = locale === 'en' ? {
     'For three decades I’ve worked on production systems in banking, insurance, telecom and government. That work shaped the questions I ask before writing code. Who will use this? What happens when it breaks? Who will maintain it?',
     'Today I build native iOS apps, public-data systems and tools for coding agents. I follow the work from the first commit through release, including the infrastructure behind it.',
   ],
-  short: 'Experience', shortHeading: 'From banking systems to native apps',
-  experience: 'Engineering', experienceNote: 'The tools and constraints behind my projects.',
-  links: 'Elsewhere', linksHeading: 'Code, career and teaching', linksNote: 'Find my repositories, professional history and lessons.',
+  shortHeading: 'From banking systems to native apps',
+  experienceNote: 'The tools and constraints behind my projects.',
+  linksHeading: 'Code, career and teaching', linksNote: 'Find my repositories, professional history and lessons.',
   github: 'GitHub profile', linkedin: 'LinkedIn profile', teaching: 'Teaching / Conhecendo IA',
 } : {
   title: 'Sobre',
@@ -22,22 +23,18 @@ const copy = locale === 'en' ? {
     'Há três décadas trabalho com sistemas em produção para bancos, seguradoras, empresas de telecomunicações e governo. Essa experiência mudou as perguntas que faço antes de programar. Quem vai usar o sistema? O que acontece se ele falhar? Quem vai mantê-lo?',
     'Hoje desenvolvo apps nativos para iOS, sistemas que usam dados públicos e ferramentas para agentes de programação. Acompanho o trabalho do primeiro commit à publicação, inclusive a infraestrutura que sustenta cada produto.',
   ],
-  short: 'Experiência', shortHeading: 'Dos sistemas bancários aos apps nativos',
-  experience: 'Engenharia', experienceNote: 'As ferramentas e restrições por trás dos projetos.',
-  links: 'Outros canais', linksHeading: 'Código, carreira e ensino', linksNote: 'Veja meus repositórios, minha trajetória profissional e minhas aulas.',
+  shortHeading: 'Dos sistemas bancários aos apps nativos',
+  experienceNote: 'As ferramentas e restrições por trás dos projetos.',
+  linksHeading: 'Código, carreira e ensino', linksNote: 'Veja meus repositórios, minha trajetória profissional e minhas aulas.',
   github: 'Perfil no GitHub', linkedin: 'Perfil no LinkedIn', teaching: 'Ensino / Conhecendo IA',
 };
 ---
 
-<section class="page-intro">
-  <p class="eyebrow">MN://ABOUT</p>
-  <h1>{copy.title}</h1>
-  <p class="lede">{copy.intro}</p>
-</section>
+<PageIntro title={copy.title} intro={copy.intro} icon="about" />
 
 <section class="section reveal">
   <div class="section-heading">
-    <div><p class="eyebrow">{copy.short}</p><h2>{copy.shortHeading}</h2></div>
+    <h2>{copy.shortHeading}</h2>
     <p>{locale === 'en' ? 'Three decades · production systems' : 'Três décadas · sistemas de produção'}</p>
   </div>
   <div class="bio narrow">{copy.body.map((paragraph) => <p>{paragraph}</p>)}</div>
@@ -47,13 +44,12 @@ const copy = locale === 'en' ? {
 
 <section class="section reveal">
   <div class="section-heading">
-    <div><p class="eyebrow">{copy.experience}</p><h2>{locale === 'en' ? 'Areas of practice' : 'Áreas de atuação'}</h2></div>
+    <h2>{locale === 'en' ? 'Areas of practice' : 'Áreas de atuação'}</h2>
     <p>{copy.experienceNote}</p>
   </div>
   <ol class="index-list range-list">
-    {range.map((item, index) => (
+    {range.map((item) => (
       <li class="index-row range-row">
-        <span class="idx" aria-hidden="true">{pad(index + 1)}</span>
         <h3>{item[locale]}</h3>
         <p>{item.note[locale]}</p>
       </li>
@@ -63,7 +59,7 @@ const copy = locale === 'en' ? {
 
 <section class="section">
   <div class="section-heading">
-    <div><p class="eyebrow">{copy.links}</p><h2>{copy.linksHeading}</h2></div>
+    <h2>{copy.linksHeading}</h2>
     <p>{copy.linksNote}</p>
   </div>
   <div class="coordinates">
@@ -79,7 +75,7 @@ const copy = locale === 'en' ? {
   .bio p:last-child { margin-bottom: 0; }
 
   .range-list { margin: 0; padding: 0; list-style: none; }
-  .range-row { grid-template-columns: 2.5rem minmax(0, 15rem) minmax(0, 1fr); }
+  .range-row { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); }
   .range-row h3 { margin: 0; font-size: var(--step-1); letter-spacing: -.035em; }
   .range-row p { margin: 0; color: var(--ink-soft); }
 
@@ -87,8 +83,7 @@ const copy = locale === 'en' ? {
   .coordinates .text-link .muted { margin-left: auto; }
 
   @media (max-width: 700px) {
-    .range-row { grid-template-columns: 2.2rem minmax(0, 1fr); }
-    .range-row p { grid-column: 2; }
+    .range-row { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
     .coordinates .text-link { flex-wrap: wrap; gap: .3rem .8rem; }
     .coordinates .text-link .muted { margin-left: 0; }
   }

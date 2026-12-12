@@ -1,6 +1,8 @@
 ---
+import ProjectComputer from './ProjectComputer.astro';
+import { coverSrcset } from '../data/seo';
 import Collaborations from './Collaborations.astro';
-import { href, isInMotion, isPublic, pad, principles, projects, range, recommendations, site, type Locale } from '../data/site';
+import { href, isInMotion, isPublic, principles, projects, range, recommendations, site, type Locale } from '../data/site';
 
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
@@ -13,19 +15,16 @@ const decoderWords = locale === 'en'
   : ['apps iOS nativos', 'ferramentas para agentes', 'sistemas de dados públicos', 'software local-first'];
 const marqueeItems = [...range.map((item) => item[locale]), 'open source', locale === 'en' ? 'teaching in pt-BR' : 'ensino em pt-BR'];
 const copy = locale === 'en' ? {
-  kicker: 'Marcus Neves / software · data · AI',
-  statement: 'Three decades shipping production systems.',
-  building: 'Now building',
-  intro: 'I build my own products and contribute to open source, from WhatsApp support in OpenClaw to the Linux kernel that runs inside Kiri.',
-  selected: 'Selected work',
-  collaborations: 'Open-source collaborations',
-  selectedNote: 'Explore the product, read the code or find it on the App Store.',
+  statement: 'Three decades shipping production systems. I build iOS apps, public data tools and software for coding agents.',
+  building: 'Building',
+  selected: 'Selected projects',
+  browse: 'Explore projects',
+  collaborations: 'Open source',
   allWork: 'See all work',
   think: 'How I think',
-  thinkNote: 'Principles are useful when they change what gets built.',
   range: 'Engineering range',
   rangeNote: 'Where I use each technology and why.',
-  trust: 'Trusted to lead. Still hands-on.',
+  trust: 'In their words',
   trustNote: 'Recommendations from people who worked with Marcus.',
   allRec: 'Read all recommendations',
   teaching: 'Open knowledge is part of the work.',
@@ -41,19 +40,16 @@ const copy = locale === 'en' ? {
   termFocus: 'apps · agent tooling · public data',
   termMotion: 'shipping next → all work',
 } : {
-  kicker: 'Marcus Neves / software · dados · IA',
-  statement: 'Três décadas entregando sistemas de produção.',
-  building: 'Agora construindo',
-  intro: 'Crio produtos e colaboro com projetos de código aberto, do suporte ao WhatsApp no OpenClaw ao kernel Linux que roda dentro do Kiri.',
-  selected: 'Trabalho selecionado',
-  collaborations: 'Colaborações open source',
-  selectedNote: 'Explore o produto, consulte o código ou abra a página na App Store.',
+  statement: 'Há três décadas coloco software em produção. Crio apps para iOS, sistemas com dados públicos e ferramentas para agentes de IA.',
+  building: 'Criando',
+  selected: 'Projetos em destaque',
+  browse: 'Ver projetos',
+  collaborations: 'Código aberto',
   allWork: 'Ver todo o trabalho',
   think: 'Como penso',
-  thinkNote: 'Princípios são úteis quando mudam o que é construído.',
   range: 'Áreas de atuação',
   rangeNote: 'Onde uso cada tecnologia e por quê.',
-  trust: 'Confiança para liderar. Mão na massa.',
+  trust: 'Quem trabalhou comigo',
   trustNote: 'Recomendações de pessoas que trabalharam com Marcus.',
   allRec: 'Ler todas as recomendações',
   teaching: 'Conhecimento aberto faz parte do trabalho.',
@@ -69,39 +65,68 @@ const copy = locale === 'en' ? {
   termFocus: 'apps · ferramentas para agentes · dados públicos',
   termMotion: 'saindo em breve → todo o trabalho',
 };
-// The English "Three decades shipping" phrase is a public claim asserted by the route tests.
 ---
 
-<section class="hero section" aria-labelledby="hero-title">
+<section class="hero" aria-labelledby="hero-title">
   <div class="hero-copy">
-    <p class="route-label">{copy.kicker}</p>
-    <h1 id="hero-title">
-      <span class="statement">{copy.statement}</span>
-      <span class="building">{copy.building} <span class="decoder-slot" aria-hidden="true">
+    <h1 id="hero-title">Marcus <br />Neves<span aria-hidden="true">.</span></h1>
+    <p class="hero-lede">{copy.statement}</p>
+    <p class="building">
+      <span aria-hidden="true">&gt;_</span> {copy.building} <span class="decoder-slot" aria-hidden="true">
         {decoderWords.map(word => <span class="decoder-size" data-word={word}></span>)}
         <span class="decoder" aria-hidden="true" data-scramble-cycle={JSON.stringify(decoderWords)}>{decoderWords[0]}</span>
-      </span><span class="sr-only">{decoderWords[0]}</span></span>
-    </h1>
-    <p class="hero-lede">{copy.intro}</p>
+      </span><span class="sr-only">{decoderWords[0]}</span>
+    </p>
     <div class="cta-row">
-      <a class="button" href={href(locale, '/work/')} data-magnetic>{copy.selected}</a>
-      <a class="button secondary" href="#collaborations">{copy.collaborations}</a>
+      <a class="button" href={href(locale, '/work/')} data-magnetic>{copy.browse}</a>
+      <a class="text-link" href="#collaborations">{copy.collaborations}</a>
     </div>
   </div>
+  <ProjectComputer {locale} />
+</section>
 
-  <div class="hero-term term">
-    <div class="term-bar"><span>mn@dev — session</span><span class="dots" aria-hidden="true"><i></i></span></div>
-    <div class="term-body">
-      <p><span class="t-prompt">$</span> <span class="t-cmd">mn</span> --status</p>
-      <p class="t-kv"><span class="t-dim">stack</span><span class="t-str">typescript · swift · rust · astro · cloudflare</span></p>
-      <p class="t-kv"><span class="t-dim">focus</span><span>{copy.termFocus}</span></p>
-      <p class="t-gap"><span class="t-prompt">$</span> <span class="t-cmd">ls</span> work/ --in-motion</p>
-      <p class="t-files">{inMotion.map((project) => <a href={href(locale, `/work/${project.slug}/`)}>{project.slug}</a>)}</p>
-      <p><span class="t-dim">&gt; <a class="t-link" href={href(locale, '/work/')}>{copy.termMotion}</a></span></p>
-      <p><span class="t-prompt">$</span> <span class="t-cursor" aria-hidden="true"></span></p>
+<section class="section selection reveal" aria-labelledby="selected-title">
+  <div class="selection-header">
+    <h2 id="selected-title">{copy.selected}</h2>
+    <a class="text-link" href={href(locale, '/work/')}>{copy.allWork}</a>
+  </div>
+  <div class="featured">
+    {featured.map((project) => (
+      <a class="featured-row" href={href(locale, `/work/${project.slug}/`)}>
+        {project.image && <img src={project.image} srcset={coverSrcset(project.image)} sizes="auto, (min-width: 760px) 360px, 92vw" width="1600" height="1000" alt={project.alt[locale]} loading="lazy" decoding="async" />}
+        <span class="featured-main">
+          <span class="featured-title">{project.title}<span aria-hidden="true">↗</span></span>
+          <span class="featured-summary">{project.summary[locale]}</span>
+        </span>
+      </a>
+    ))}
+  </div>
+</section>
+
+<Collaborations {locale} />
+
+<section class="section studio" aria-labelledby="range-title">
+  <div class="section-heading">
+    <h2 id="range-title">{copy.range}</h2>
+    <p>{copy.rangeNote}</p>
+  </div>
+  <div class="studio-grid">
+    <div class="range-list">
+      {range.map(item => <div class="range-item"><h3>{item[locale]}</h3><p>{item.note[locale]}</p></div>)}
+    </div>
+    <div class="studio-term term">
+      <div class="term-bar"><span>mn@dev — session</span><span class="dots" aria-hidden="true"><i></i></span></div>
+      <div class="term-body">
+        <p><span class="t-prompt">$</span> <span class="t-cmd">mn</span> --status</p>
+        <p class="t-kv"><span class="t-dim">stack</span><span class="t-str">typescript · swift · rust · astro · cloudflare</span></p>
+        <p class="t-kv"><span class="t-dim">focus</span><span>{copy.termFocus}</span></p>
+        <p class="t-gap"><span class="t-prompt">$</span> <span class="t-cmd">ls</span> work/ --in-motion</p>
+        <p class="t-files">{inMotion.map((project) => <a href={href(locale, `/work/${project.slug}/`)}>{project.slug}</a>)}</p>
+        <p><span class="t-dim">&gt; <a class="t-link" href={href(locale, '/work/')}>{copy.termMotion}</a></span></p>
+        <p><span class="t-prompt">$</span> <span class="t-cursor" aria-hidden="true"></span></p>
+      </div>
     </div>
   </div>
-
   <div class="stat-rail" role="group" aria-label={locale === 'en' ? 'Track record' : 'Histórico'}>
     {[[30, copy.statYears], [publicCount, copy.statProjects], [openSourceCount, copy.statOss], [inMotion.length, copy.statMotion]].map(([value, label]) => (
       <div class="stat"><span class="stat-num num-mono" data-countup={String(value)} aria-hidden="true">{value}</span><span class="label-mono"><span class="sr-only">{value} </span>{label}</span></div>
@@ -109,65 +134,28 @@ const copy = locale === 'en' ? {
   </div>
 </section>
 
-<div class="masthead-band" aria-hidden="true">
-  <div class="mn-masthead">MARCUS <span class="hollow">NEVES</span></div>
-  <div class="marquee">
-    <div class="marquee-track">
-      <span>{marqueeItems.join(' ✺ ')} ✺ </span>
-      <span aria-hidden="true">{marqueeItems.join(' ✺ ')} ✺ </span>
-    </div>
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>{marqueeItems.join(' ✳ ')} ✳ </span>
+    <span>{marqueeItems.join(' ✳ ')} ✳ </span>
   </div>
 </div>
 
-<Collaborations {locale} />
-
-<section class="section reveal" aria-labelledby="selected-title">
-  <div class="section-heading">
-    <div><p class="eyebrow">{locale === 'en' ? 'proof' : 'prova'}</p><h2 id="selected-title">{copy.selected}</h2></div>
-    <p>{copy.selectedNote}</p>
-  </div>
-  <div class="index-list">
-    {featured.map((project, index) => (
-      <a class="index-row featured-row" href={href(locale, `/work/${project.slug}/`)}>
-        <span class="idx">{pad(index + 1)}</span>
-        <span class="featured-main"><span class="featured-title">{project.title}</span><span class="featured-summary">{project.summary[locale]}</span></span>
-        <span class="label-mono featured-kicker">{project.kicker[locale]}</span>
-        <span class="row-arrow" aria-hidden="true">↗</span>
-      </a>
-    ))}
-  </div>
-  <div class="page-actions"><a class="text-link" href={href(locale, '/work/')}>{copy.allWork}</a></div>
-</section>
-
 <section class="section reveal" aria-labelledby="principles-title">
-  <div class="section-heading">
-    <div><p class="eyebrow">{locale === 'en' ? 'operating principles' : 'princípios'}</p><h2 id="principles-title">{copy.think}</h2></div>
-    <p>{copy.thinkNote}</p>
-  </div>
-  <div class="principles-grid">
-    {principles.map((principle, index) => <div class="principle"><span class="idx">{pad(index + 1)}</span><strong>{principle[locale]}</strong></div>)}
-  </div>
-</section>
-
-<section class="section reveal" aria-labelledby="range-title">
-  <div class="section-heading">
-    <div><p class="eyebrow">{locale === 'en' ? 'range' : 'amplitude'}</p><h2 id="range-title">{copy.range}</h2></div>
-    <p>{copy.rangeNote}</p>
-  </div>
-  <div class="range-list">
-    {range.map((item, index) => <div class="range-item"><span class="idx">{pad(index + 1)}</span><h3>{item[locale]}</h3><p>{item.note[locale]}</p></div>)}
-  </div>
+  <h2 id="principles-title">{copy.think}</h2>
+  <ul class="principles-grid" role="list">
+    {principles.map(principle => <li>{principle[locale]}</li>)}
+  </ul>
 </section>
 
 <section class="section reveal" aria-labelledby="trust-title">
   <div class="section-heading">
-    <div><p class="eyebrow">{locale === 'en' ? 'evidence' : 'evidência'}</p><h2 id="trust-title">{copy.trust}</h2></div>
+    <h2 id="trust-title">{copy.trust}</h2>
     <p>{copy.trustNote}</p>
   </div>
   <div class="quote-list">
-    {recommendations.slice(0, 2).map((recommendation, index) => (
+    {recommendations.slice(0, 2).map((recommendation) => (
       <figure class="home-quote">
-        <span class="idx">[{pad(index + 1)}]</span>
         <blockquote lang={locale === 'pt' ? 'pt-BR' : 'en'}><p>{recommendation.quote[locale]}</p></blockquote>
         <figcaption class="label-mono"><strong>{recommendation.name}</strong> — {recommendation.role[locale]}</figcaption>
       </figure>
@@ -178,54 +166,56 @@ const copy = locale === 'en' ? {
 
 <section class="section reveal" aria-labelledby="teaching-title">
   <div class="teaching-band">
-    <div><p class="eyebrow">{locale === 'en' ? 'open knowledge' : 'conhecimento aberto'}</p><h2 id="teaching-title">{copy.teaching}</h2></div>
+    <h2 id="teaching-title">{copy.teaching}</h2>
     <div><p>{copy.teachingBody}</p><div class="page-actions"><a class="text-link" href={site.teaching} target="_blank" rel="noreferrer">{copy.visit}</a></div></div>
   </div>
 </section>
 
 <section class="section reveal" aria-labelledby="contact-cta-title">
   <div class="contact-cta">
-    <div><p class="eyebrow">{locale === 'en' ? 'next' : 'próximo'}</p><h2 id="contact-cta-title">{copy.contact}</h2></div>
+    <h2 id="contact-cta-title">{copy.contact}</h2>
     <div class="contact-cta-copy"><p>{copy.contactBody}</p><div class="page-actions"><a class="button" href={href(locale, '/contact/')}>{copy.reach}</a></div></div>
   </div>
 </section>
 
 <style>
-  /* Hero — copy left, terminal right, stat rail across the bottom. */
   .hero {
-    position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(22rem, 27rem);
-    gap: clamp(2rem, 5vw, 4.5rem);
+    grid-template-columns: minmax(0, .93fr) minmax(0, 1fr);
     align-items: center;
-    padding-top: clamp(3rem, 4vw, 4rem);
-    padding-bottom: 0;
+    gap: 3%;
+    padding-block: clamp(2.5rem, 5vw, 5.25rem);
   }
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
-    background-size: 72px 72px;
-    -webkit-mask-image: radial-gradient(ellipse 75% 65% at 35% 25%, black, transparent 72%);
-    mask-image: radial-gradient(ellipse 75% 65% at 35% 25%, black, transparent 72%);
-    opacity: .5;
-  }
-  .hero-copy, .hero-term, .stat-rail { position: relative; }
   .hero-copy { min-width: 0; }
-  .hero h1 { margin: 1.1rem 0 0; font-size: clamp(2.25rem, 4vw, 3.5rem); font-weight: 800; letter-spacing: -.045em; line-height: .98; }
-  .hero h1 .statement { display: block; max-width: 20ch; }
-  .hero h1 .building { display: block; margin-top: .5em; font-size: .82em; }
-  /* Size the slot from all final phrases. Random glyphs never participate in layout. */
-  .decoder-slot { line-height: 1.22; display: grid; position: relative; overflow-wrap: anywhere; }
+  h1 { margin: 0; font-size: clamp(5rem, 9.4vw, 8.25rem); font-weight: 820; line-height: .85; letter-spacing: -.04em; }
+  h1 span { color: var(--signal); }
+  .hero-lede { max-width: 43ch; margin: 1.75rem 0 0; font-size: clamp(1.08rem, 1.52vw, 1.35rem); line-height: 1.45; color: var(--ink-soft); }
+  .building { display: flex; align-items: baseline; gap: .5em; margin: 1.1rem 0 0; font: 400 clamp(.82rem, 1.12vw, .95rem)/1.5 var(--mono); }
+  .building > span:first-child { color: var(--signal-text); font-weight: 700; }
+  .decoder-slot { min-width: 0; display: grid; position: relative; overflow-wrap: anywhere; }
   .decoder-size { grid-area: 1 / 1; visibility: hidden; }
   .decoder-size::before { content: attr(data-word); }
-  .decoder { position: absolute; inset: 0; overflow: clip; overflow-clip-margin: .12em; color: var(--signal-text); }
-  .hero-lede { max-width: 46ch; margin: 1.5rem 0 0; color: var(--ink-soft); font-size: var(--step-1); }
-  .cta-row { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.8rem; }
+  .decoder { position: absolute; inset: 0; overflow: clip; color: var(--signal-text); }
+  .cta-row { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.6rem; margin-top: 2rem; }
+  .cta-row .text-link { min-height: 2.75rem; }
+  .cta-row .text-link::after { content: '↓' / ''; }
+  h2 { margin: 0; font-size: var(--step-2); letter-spacing: -.04em; }
+  .selection { padding-top: clamp(1.9rem, 3vw, 3rem); border-top: 2px solid var(--ink); }
+  .selection-header { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; margin-bottom: 1.75rem; }
+  .featured { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.8rem clamp(1rem, 2vw, 1.9rem); }
+  .featured-row img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .featured-main { display: grid; gap: .45rem; margin-top: 1.1rem; }
+  .featured-title { display: flex; align-items: center; justify-content: space-between; font-weight: 720; font-size: var(--step-1); line-height: 1.15; letter-spacing: -.035em; }
+  .featured-title span { color: var(--signal-text); font-weight: 500; }
+  .featured-row:is(:hover,:focus-visible) .featured-title { color: var(--signal-text); }
+  .featured-row:is(:hover,:focus-visible) img { border-color: var(--signal); }
+  .featured-summary { color: var(--ink-soft); font-size: .97rem; line-height: 1.5; }
 
-  .hero-term { align-self: center; }
+  .studio-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 7%; }
+  .range-item + .range-item { margin-top: 1.25rem; }
+  .range-item h3 { margin: 0 0 .3rem; font-size: 1.2rem; }
+  .range-item p { margin: 0; color: var(--ink-soft); font-size: 1rem; }
+  .studio-term { min-width: 0; }
   /* Key/value rows keep a hanging value column, so a long value wraps under itself, not under the key. */
   .t-kv { display: grid; grid-template-columns: 10.5ch minmax(0, 1fr); }
   .t-gap { margin-top: .8rem !important; }
@@ -236,55 +226,23 @@ const copy = locale === 'en' ? {
   .t-link { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
   .t-link:hover, .t-link:focus-visible { color: var(--term-accent); }
 
-  .stat-rail { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: clamp(1.5rem, 6vw, 5rem); margin-top: clamp(2.5rem, 5vw, 4rem); border-top: 1px solid var(--line); padding-block: 1.4rem; }
+  .stat-rail { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: clamp(2.5rem, 5vw, 4rem); border-top: 1px solid var(--line); padding-block: 1.4rem; }
   .stat { display: grid; gap: .3rem; }
   .stat-num { font-family: var(--mono); font-size: clamp(2rem, 3.6vw, 3.2rem); font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--ink); }
 
-  /* Masthead band — full-bleed name + discipline marquee. */
-  .masthead-band { container-type: inline-size; margin-inline: calc(var(--gutter) * -1); overflow: hidden; border-bottom: 1px solid var(--line); padding-top: clamp(2rem, 5vw, 3.5rem); }
-  .mn-masthead {
-    padding-inline: var(--gutter);
-    font-family: var(--display);
-    font-size: clamp(2rem, 10.6cqi, 8.5rem);
-    font-stretch: 100%;
-    font-weight: 900;
-    letter-spacing: -.04em;
-    line-height: .9;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .mn-masthead .hollow { color: transparent; -webkit-text-stroke: 2px var(--signal); }
-  .marquee { overflow: hidden; margin-top: clamp(1.2rem, 3vw, 2rem); border-top: 1px solid var(--line); padding-block: .6rem; }
-  .marquee-track { display: inline-flex; white-space: nowrap; color: var(--muted); font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+  .studio { padding-bottom: 1.5rem; }
+  .marquee { overflow: hidden; background: var(--ink); padding-block: 1rem; }
+  .marquee-track { display: inline-flex; white-space: nowrap; color: var(--paper); font: .9rem/1.6 var(--mono); }
   .marquee-track span { padding-right: .5rem; }
-
-  /* Featured ledger rows */
-  .featured-row { grid-template-columns: 2.6rem minmax(0, 1fr) minmax(9rem, .32fr) 2rem; }
-  .featured-main { display: grid; gap: .3rem; min-width: 0; }
-  .featured-title { font-family: var(--display); font-size: var(--step-1); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
-  .featured-summary { color: var(--muted); font-size: .92rem; }
-  .featured-kicker { text-align: right; }
-  .featured-row .row-arrow { justify-self: end; }
-
-  /* Principles / range */
-  .principles-grid { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--line); }
-  .principle { min-height: 8rem; border-bottom: 1px solid var(--line); padding: 1.35rem 1rem 1.35rem 0; }
-  .principle:nth-child(odd) { border-right: 1px solid var(--line); }
-  .principle:nth-child(even) { padding-left: 1.35rem; }
-  .principle .idx { display: block; margin-bottom: .9rem; }
-  .principle strong { display: block; max-width: 12ch; font-family: var(--display); font-size: clamp(1.5rem, 2.5vw, 2.7rem); font-weight: 700; letter-spacing: -.04em; line-height: 1; }
-  .range-list { border-top: 1px solid var(--line); }
-  .range-item { display: grid; grid-template-columns: 2.6rem minmax(11rem, .4fr) 1fr; gap: 1.2rem; align-items: baseline; border-bottom: 1px solid var(--line); padding-block: 1.2rem; }
-  .range-item h3 { margin: 0; font-size: var(--step-1); font-weight: 700; letter-spacing: -.03em; }
-  .range-item p { margin: 0; color: var(--muted); }
-
-  /* Recommendations teaser */
-  .quote-list { display: grid; gap: 0; border-top: 1px solid var(--line); }
-  .home-quote { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 1rem; margin: 0; border-bottom: 1px solid var(--line); padding-block: 2rem; }
+  .principles-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 3rem; list-style: none; margin: 2rem 0 0; padding: 0; }
+  .principles-grid li { border-top: 1px solid var(--line); padding-top: 1.25rem; font-size: var(--step-1); letter-spacing: -.025em; font-weight: 620; }
+  .principles-grid li::before { content: '✳' / ''; color: var(--signal-text); margin-right: .6em; }
+  .quote-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4rem; }
+  .home-quote { margin: 0; }
   .home-quote blockquote { min-width: 0; max-width: 60ch; margin: 0; }
   .home-quote blockquote p { margin: 0; font-family: var(--display); font-size: clamp(1.25rem, 1.9vw, 1.9rem); font-weight: 500; letter-spacing: -.025em; line-height: 1.2; overflow-wrap: break-word; }
   .home-quote blockquote p::before { content: '“'; content: '“' / ''; color: var(--signal-text); }
-  .home-quote figcaption { grid-column: 2; margin-top: 1rem; }
+  .home-quote figcaption { margin-top: 1rem; }
   .home-quote figcaption strong { color: var(--ink); font-weight: 400; }
 
   /* Teaching + contact CTA */
@@ -293,35 +251,24 @@ const copy = locale === 'en' ? {
   .teaching-band p, .contact-cta p { max-width: 48ch; margin: 0; color: var(--ink-soft); }
 
   @media (max-width: 920px) {
-    .hero { grid-template-columns: 1fr; align-items: start; }
-    .hero-term { max-width: 34rem; }
-    .featured-row { grid-template-columns: 2.2rem minmax(0, 1fr) 2rem; }
-    .featured-kicker { display: none; }
+    .featured { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .studio-grid { grid-template-columns: 1fr; gap: 2rem; }
   }
-  @media (max-width: 700px) {
-    .hero { padding-top: 3rem; }
-    .hero h1 { font-size: clamp(1.9rem, 8.4vw, 3.2rem); }
-    .stat-rail { gap: 1.6rem; justify-content: space-between; }
-    .principles-grid { grid-template-columns: 1fr; }
-    .principle, .principle:nth-child(even) { border-right: 0; padding: 1.2rem 0; }
-    .range-item { grid-template-columns: 2.2rem 1fr; }
-    .range-item p { grid-column: 2; }
-    .home-quote { grid-template-columns: 1fr; gap: .6rem; }
-    .home-quote figcaption { grid-column: 1; }
-    .teaching-band, .contact-cta { grid-template-columns: 1fr; gap: 1.3rem; align-items: start; }
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; gap: 1.6rem; padding-block: 2rem; }
+    h1 { font-size: clamp(3.75rem, 17.4vw, 6rem); }
+    .hero-lede { margin-top: 1.2rem; }
+    .cta-row { margin-top: 1.25rem; gap: .5rem 1rem; }
+    .hero :global(figure) { width: min(100%, 27rem); margin-inline: auto; }
+    .stat-rail { grid-template-columns: 1fr 1fr; }
+    .principles-grid, .quote-list, .teaching-band, .contact-cta { grid-template-columns: 1fr; gap: 1.4rem; align-items: start; }
+  }
+  @media (max-width: 560px) {
+    .featured { grid-template-columns: 1fr; gap: 2rem; }
   }
 </style>
 
 <style is:global>
-  /* Motion for the home page — gated on data-motion, keyframes must stay global. */
-  html[data-motion='on'] .page-home .hero :is(.route-label, h1, .hero-lede, .cta-row) { animation: mn-hero-enter 600ms var(--ease-out) both; }
-  html[data-motion='on'] .page-home .hero h1 { animation-delay: 90ms; }
-  html[data-motion='on'] .page-home .hero .hero-lede { animation-delay: 180ms; }
-  html[data-motion='on'] .page-home .hero .cta-row { animation-delay: 270ms; }
-  html[data-motion='on'] .page-home .hero-term { animation: mn-hero-enter 700ms var(--ease-out) 250ms both; }
-  html[data-motion='on'] .page-home .stat-rail { animation: mn-hero-enter 600ms var(--ease-out) 380ms both; }
-  @keyframes mn-hero-enter { from { opacity: 0; transform: translateY(1rem); } }
-
   html[data-motion='on'] .page-home .marquee-track { animation: mn-marquee 34s linear infinite; }
   .page-home .marquee:hover .marquee-track { animation-play-state: paused; }
   @keyframes mn-marquee { to { transform: translateX(-50%); } }
