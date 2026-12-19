@@ -7,6 +7,10 @@ static site published at [mvneves.dev](https://mvneves.dev); there is no databas
 server-side code is a small Worker that picks the language at the root and records the visitor's language choice in
 their own cookie (`worker/`).
 
+This policy also covers the static web demo [RiffAtlas](https://riffatlas.mvneves.dev) (and its
+`riffatlas.mvneves.workers.dev` alias), whose source is maintained in a private repository under `@mneves75`
+with no accounts, database, or server-side audio storage.
+
 ## Reporting a vulnerability
 
 Report privately through
@@ -18,7 +22,9 @@ Expect an acknowledgement within 7 days. Fixes ship on `main` and are noted in
 
 ## Scope
 
-In scope: this repository's source, build configuration, and GitHub Actions workflows.
+In scope: this repository's source, build configuration, GitHub Actions workflows, and the RiffAtlas web
+application served at `riffatlas.mvneves.dev` and `riffatlas.mvneves.workers.dev`.
 
-Out of scope: Cloudflare platform issues (report to Cloudflare), and the separate repositories
-linked from the profile README — report those on their own trackers.
+Out of scope: Cloudflare platform issues (report to Cloudflare), YouTube embeds and thumbnails, inaccurate
+musical estimates (editable heuristic output), and other separate repositories linked from the profile README —
+report those on their own trackers.
