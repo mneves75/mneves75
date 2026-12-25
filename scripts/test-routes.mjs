@@ -10,7 +10,7 @@ const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 const ogCoverSources = existsSync(join(projectRoot, 'src/data/og-covers.json')) ? JSON.parse(readFileSync(join(projectRoot, 'src/data/og-covers.json'), 'utf8')) : {};
 // Project routes come from the sitemap, so a new project can never be left out of these checks (STOA once was).
 // The count below stays hand-written on purpose: changing the inventory is a deliberate edit.
-const PROJECTS = 49;
+const PROJECTS = 50;
 const sitemapXml = readFileSync(join(root, 'sitemap.xml'), 'utf8');
 const projectRoutes = [...sitemapXml.matchAll(/<loc>https:\/\/mvneves\.dev(\/(?:pt-br\/)?work\/[^<]+\/)<\/loc>/g)].map((match) => match[1]);
 assert.equal(projectRoutes.length, 2 * PROJECTS, 'sitemap project routes do not match the inventory count');
@@ -137,6 +137,8 @@ assert.match(home, /"@type":"ProfilePage"/, 'home JSON-LD should be ProfilePage'
 assert.match(work, /"@type":"WebPage"/, 'work index JSON-LD should be WebPage');
 const hay = readFileSync(join(root, 'pt-br', 'work', 'hay', 'index.html'), 'utf8');
 assert.match(hay, /avaliação pareada/, 'hay pt-BR diagram label missing');
+const mncode = readFileSync(join(root, 'pt-br', 'work', 'mncode', 'index.html'), 'utf8');
+assert.match(mncode, /agentes de código/, 'mncode pt-BR diagram label missing');
 assert.match(home, /data-theme-toggle/);
 assert.match(home, /command-palette/);
 assert.equal((recommendations.match(/class="recommendation"/g) ?? []).length, 7, 'recommendation count changed; verify source quotes before editing');

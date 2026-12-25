@@ -814,7 +814,7 @@ for (const path of ['/work/', '/pt-br/work/']) {
       await book.locator('[data-book-controls]').waitFor({ state: 'visible', timeout: 5000 });
       assert.equal(await book.locator('[data-book-leaf]').count(), 8);
       assert.equal(await book.locator('[data-book-leaf]:visible').count(), 2);
-      assert.equal(await page.locator('[data-project-row]').count(), 49, 'the complete ledger must remain');
+      assert.equal(await page.locator('[data-project-row]').count(), 50, 'the complete ledger must remain');
       const slugs = ['busca-remedios', 'diario-neutro', 'arremataradar', 'whatsimovel', 'bolao-2026', 'openclaw-club-brasil', 'lume', 'drawing-with-love'];
       assert.deepEqual(await book.locator('[data-book-leaf] a').evaluateAll((links) => links.map((a) => a.getAttribute('href'))), slugs.map((slug) => `${path}${slug}/`));
       await book.locator('[data-book-list]').focus();
@@ -850,7 +850,7 @@ for (const path of ['/work/', '/pt-br/work/']) {
     await page.goto(`${base}${path}`);
     assert.equal(await page.locator('[data-book-leaf]:visible').count(), 8, 'no-JS book must expose every project');
     assert.equal(await page.locator('[data-book-controls]:visible').count(), 0);
-    assert.equal(await page.locator('[data-project-row]:visible').count(), 49, 'no-JS index must expose every project');
+    assert.equal(await page.locator('[data-project-row]:visible').count(), 50, 'no-JS index must expose every project');
     assert.equal(await page.locator('[data-filter]:visible').count(), 0, 'no-JS filters must not expose inactive controls');
   } finally { await context.close(); }
 
