@@ -1,7 +1,7 @@
 {
   "https://mvneves.dev/": {
-    "hash": "5dd6d2427c68bad7bdcc9ae09ca52dcc0db66eadcc38290121b70e35e5e42eaa",
-    "lastmod": "2026-12-11"
+    "hash": "8080a98c59abc3b43436f8b3b91d2cf3134694c215d3f124ac8cff934e5a6364",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/about/": {
     "hash": "9ae123858269c26c71a319685435ab066d2786f0cedcf51f693b1aa1688427be",
@@ -12,8 +12,8 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/pt-br/": {
-    "hash": "c13822f4c33c57ee8a2a6d46efac2a18698446fbdf05c8899e1a2b505029ac2c",
-    "lastmod": "2026-12-11"
+    "hash": "2bec0311b6700afe77d4e7c56d3756a251b33deec17733585d90facfab61707d",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/pt-br/about/": {
     "hash": "a064fdda26e13b54670aa7b315f903e126b98aad5a8eff096118b7a91b6c1fce",
@@ -32,8 +32,8 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/pt-br/work/": {
-    "hash": "58baef3ed2606819db7b5fab651fd1e25427b8ff34e1e3c79d6da5ca4e975a2d",
-    "lastmod": "2026-12-11"
+    "hash": "52c9691aa1d341735c2aa65d4c294e02d528f2dd9b062721460f3fee044624d6",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/pt-br/work/ai-calories-tracker/": {
     "hash": "5e2b2ffbede2e26e0fb2c0797ed57d42141742a3adf3e13419f9f2b752ee732a",
@@ -56,8 +56,8 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/pt-br/work/bolao-2026/": {
-    "hash": "5283b6d21c18170d1b87f5188ba06adba9f4403084a2759f917a2e874f28570c",
-    "lastmod": "2026-12-11"
+    "hash": "49f1b77a7a65edfc7ca20cb5b42d6bc2264e501b3e0928ac5addd03255fcc507",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/pt-br/work/busca-remedios/": {
     "hash": "656d7d82d20e43f176488efe3ae5a58060912a9ef0228406f3750ca797e8c738",
@@ -96,8 +96,8 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/pt-br/work/devtrim/": {
-    "hash": "41504ea542f5adee53499d38920aaa51bf53a9e2dee93fdc97ddabb5cc1a6f41",
-    "lastmod": "2026-12-11"
+    "hash": "b76810daa5d27b0fd6701e8761e40f2b5bede247d5d79a630bc0eb29449767da",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/pt-br/work/diario-neutro/": {
     "hash": "3f4a06ea12cd9c5d9ced45dc236b6934052ed74c3fb9deff378ab6cd63049f83",
@@ -120,16 +120,16 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/pt-br/work/ffts-grep/": {
-    "hash": "805ff42b32e041bb6f2231492e801f21a9d0722078dd92ddc23db6dbf7987e4c",
-    "lastmod": "2026-12-11"
+    "hash": "5f99a35839e136fda83c0ba97ccc7c9c8f346e4cffbc52bab8592008e99b7874",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/pt-br/work/gp-race-stats/": {
     "hash": "5b3f1a855bb38ffbc92df2dd80a4f76ea05425bb389bac5ded663fa866a01157",
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/pt-br/work/hay/": {
-    "hash": "8794b1bc65b38d3d272e2c783bea661c692ed68e1fbf52072428aaa4557cec1e",
-    "lastmod": "2026-12-11"
+    "hash": "dc3001d16ea994e15988aee123b6ddb02239af55f40f2350e78cfdb0514aa190",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/pt-br/work/ia-travel/": {
     "hash": "031484b399bc560e1c2f26963ac0ef78b71a2363cde93b918393bf8bb1393893",
@@ -156,8 +156,8 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/pt-br/work/lume/": {
-    "hash": "97d85ec319703366206d15ad8b6f34265e61005e30ea2395a7bd45d97e6542b9",
-    "lastmod": "2026-12-11"
+    "hash": "845ab05acfb657716554ae780ec03d4cb0c97e03d7a3e650c3afcbe4a61d0734",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/pt-br/work/maturity-toolbox/": {
     "hash": "cfdab8600bcd441981df50a355ec13e30d77b3aacba6b0ffdbc2809e25cbf829",
@@ -170,6 +170,10 @@
   "https://mvneves.dev/pt-br/work/minutadraft/": {
     "hash": "12f9b2635be287d47d1fe6d5bc86b3b826d305dcd3986147266e9d7941af9d03",
     "lastmod": "2026-12-11"
+  },
+  "https://mvneves.dev/pt-br/work/mncode/": {
+    "hash": "2b1d4f6e7c38b068311ce9f04f99fd27c77ac7dedf810ac493c1edeb3bb2992c",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/pt-br/work/msx-expert-xp800/": {
     "hash": "312029667488dec90e81fc7afe88896d0f1266e5ea8831a407615f62e3efd01c",
@@ -204,8 +208,8 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/pt-br/work/skills/": {
-    "hash": "7bdfcc7f6ffdede0bf4deb58205531398ab6a5ae9421af065b03ec5397820372",
-    "lastmod": "2026-12-11"
+    "hash": "0d633707a53b1b87a097ba127ab1d6c0a5d3db8781f91dd49e63eac8094ff5c1",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/pt-br/work/stoa/": {
     "hash": "a3280791ad1ba9299c54d5fe48cbd3410aa1324a59b6076e6d80ef2c0a6708ef",
@@ -240,8 +244,8 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/work/": {
-    "hash": "702d43f7689a499c8d049e2d38c1f105eb28d368ea030ee674e3e6e3fe53d824",
-    "lastmod": "2026-12-11"
+    "hash": "6c19003aa02c94b709eb23c74752a640f9ba32fd53e7b9f9332a56fb9d7c1af4",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/work/ai-calories-tracker/": {
     "hash": "4b2cb065ad08191ea6a4232019a4366988d3ff55ad8c94119e476b94db75044a",
@@ -264,8 +268,8 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/work/bolao-2026/": {
-    "hash": "8c91aaefc1a3569d7318f392abe4df2473e5f2e6e4596ca0f5197413269d8e6c",
-    "lastmod": "2026-12-11"
+    "hash": "81346490195d66bf01f431157d19f66c122339a88a6d71d8837698bf166fb7fa",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/work/busca-remedios/": {
     "hash": "f34da86d0ca41d8d4c114fc525cfa9de6c36e6588461b5523f9033cd9388f955",
@@ -304,8 +308,8 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/work/devtrim/": {
-    "hash": "e4ce0bbdf6da9087fdde4660fd946dec04b48e5343da0c53395a189f1749b7c7",
-    "lastmod": "2026-12-11"
+    "hash": "d7781c529232d864a06078353ddad65579b5b7eb38ad2119693dfcbcbb6810a7",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/work/diario-neutro/": {
     "hash": "cb5aa71acf413f72b5ed520a96e81b202862c852f7194f965ea85b65f5d30c87",
@@ -328,16 +332,16 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/work/ffts-grep/": {
-    "hash": "bf5e6e6bd2e9bf22659f60fd596b8c46745b3ef6b3f7d5c11fcb7cab8fade884",
-    "lastmod": "2026-12-11"
+    "hash": "476aad68cef906ab2507b384bb26369d9f90d5728412b7fe1847122c2a7ab02d",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/work/gp-race-stats/": {
     "hash": "a24e89fada69f12368006468b627e008998d208c967678bc6577c2ef3e648d23",
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/work/hay/": {
-    "hash": "57d9e7f4d277f711ed84fee3e246684b625e1586dd7e3002885695f65c11d708",
-    "lastmod": "2026-12-11"
+    "hash": "2632ceb5040988576b0e0f7b3677a9937ebfb81a90837172a268c994fbdb108f",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/work/ia-travel/": {
     "hash": "7c7e9e2214d2e0c90ac5553b76563299e5ffc630e75ed7643436cff2a1893e3c",
@@ -364,8 +368,8 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/work/lume/": {
-    "hash": "022e73b36ad3aa55351e4a93324e301333d28bc34af00188aa13b1c6ce50dd15",
-    "lastmod": "2026-12-11"
+    "hash": "028b05cfb0b1d692f81385cf6c4a41bdb18238ac15af6ca282f9f3471deca3e6",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/work/maturity-toolbox/": {
     "hash": "e90a35edfec702e0edd170276d7102d2952ec47e06ff7d501588ecef3a5c7905",
@@ -378,6 +382,10 @@
   "https://mvneves.dev/work/minutadraft/": {
     "hash": "c28644891df7a1b9e769086e6c24f4f4591469c2a80038bef20ef9302da90ad0",
     "lastmod": "2026-12-11"
+  },
+  "https://mvneves.dev/work/mncode/": {
+    "hash": "9b1bf92cc6151e3d34ac138acec54f414bef8eff7f53d393531f4036e967adcd",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/work/msx-expert-xp800/": {
     "hash": "4faae7a1de0c57c0d26c5f70e5877723aa51862ad67bf284c214a9d8c0162009",
@@ -412,8 +420,8 @@
     "lastmod": "2026-12-11"
   },
   "https://mvneves.dev/work/skills/": {
-    "hash": "a3490cb50fef1461a67105b60654689fc9456870bb92489dff89b71030a3710e",
-    "lastmod": "2026-12-11"
+    "hash": "2d75f84b16919a5a30e61a019511f8d533348b918e6755d128ff291fb1da1e9f",
+    "lastmod": "2026-12-25"
   },
   "https://mvneves.dev/work/stoa/": {
     "hash": "d82dc8af2663178aac92c4b3afa6522e85d16edb38cfb4e8d021784513ce9a59",
