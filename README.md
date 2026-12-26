@@ -6,7 +6,7 @@ Banking. Insurance. Telecom. Government. Real money, real consequences, not demo
 
 I'm an **AI-native developer** now. Claude is my copilot. The three decades of enterprise experience? That's what keeps me from over-engineering and under-delivering.
 
-🕐 <!--LAST_SEEN_BEGIN-->Last seen: 2026-12-25 19:16:50 -03<!--LAST_SEEN_END-->
+🕐 <!--LAST_SEEN_BEGIN-->Last seen: 2026-12-26 00:45:08 -03<!--LAST_SEEN_END-->
 
 ## What I'm Building
 
