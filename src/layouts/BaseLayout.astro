@@ -142,6 +142,16 @@ const jsonLd = {
         window.addEventListener('pagereveal', skipPausedNavigation);
       }
     </script>
+    <script
+      defer
+      src="/glass-boot.js"
+      data-project="mvneves-dev"
+      data-persistence="cookieless"
+      data-host="/_glass"
+      data-origin="https://mvneves.dev"
+      referrerpolicy="no-referrer"
+      fetchpriority="low"
+    ></script>
   </head>
   <body class={`page-${pageKind}`}>
     <a class="skip-link" href="#main">{locale === 'en' ? 'Skip to content' : 'Pular para o conteúdo'}</a>

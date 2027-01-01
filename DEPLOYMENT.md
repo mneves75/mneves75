@@ -237,6 +237,12 @@ GitHub Actions and the `bun` ecosystem. Dependabot alerts do not see bun's trans
 
 ## Analytics
 
+First-party cookieless Dataflare (`/_glass`, project `mvneves-dev`, since 1.17.0) is loaded via `/glass-boot.js` and
+strictly gated to `https://mvneves.dev` (staging, preview, local dev and `www` do not load `/_glass/s.js` or send
+events). It runs with `persistence: "cookieless"`, `replay: false`, `flags: false`, `referrerPolicy: "no-referrer"`
+transport guards, and `beforeSend` scrubbing query strings, hashes, cross-origin referrer paths, and user/session
+identifiers. CSP remains strictly `'self'`.
+
 Cloudflare Web Analytics, enabled at the zone (automatic setup: Cloudflare injects the beacon into HTML responses
 of the proxied custom domains, not into staging on workers.dev). Allowed by CSP since 1.7.0; it was blocked
 before, so there is no earlier data. Cloudflare states it keeps no client-side state (no cookies or
