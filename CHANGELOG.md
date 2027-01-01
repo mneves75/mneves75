@@ -6,6 +6,12 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-30
+
+### Added
+
+- First-party cookieless Dataflare analytics (`/_glass`, project `mvneves-dev`) via `/glass-boot.js`, gated to `https://mvneves.dev` so staging, preview, local dev and `www` send nothing. Uses `persistence: "cookieless"`, `replay: false`, `flags: false`, `referrerPolicy: "no-referrer"` transport guards, and scrubs query/hash, cross-origin referrer paths, and user/session identifiers before send. CSP remains strictly `'self'`.
+
 ## [1.16.0] - 2026-12-11
 
 ### Changed

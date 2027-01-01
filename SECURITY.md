@@ -25,6 +25,9 @@ Expect an acknowledgement within 7 days. Fixes ship on `main` and are noted in
 In scope: this repository's source, build configuration, GitHub Actions workflows, and the RiffAtlas web
 application served at `riffatlas.mvneves.dev` and `riffatlas.mvneves.workers.dev`.
 
+This policy also covers [Quadra 40](https://quadra-40.pages.dev), a browser futsal game maintained in a
+private repository. Please include the game name and the version from `/version.json` in your report.
+
 Out of scope: Cloudflare platform issues (report to Cloudflare), YouTube embeds and thumbnails, inaccurate
 musical estimates (editable heuristic output), and other separate repositories linked from the profile README —
 report those on their own trackers.
