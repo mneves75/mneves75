@@ -197,6 +197,44 @@ const curatedProjects: Project[] = [
     diagram: ['scan', 'danger score', 'VerifiedTarget', 'Trash'],
   },
   {
+    slug: 'mncode',
+    title: 'mncode',
+    kicker: { en: 'AI / WORKSPACE', pt: 'IA / WORKSPACE' },
+    summary: {
+      en: 'Multi-agent coding workspace for web, desktop, iOS, and Android — an unofficial fork of the T3 Code source code with Control Plane, Bots, and local MLX.',
+      pt: 'Workspace multiagente para web, desktop, iOS e Android — fork não oficial do código do T3 Code com Control Plane, Bots e inferência local MLX.',
+    },
+    problem: {
+      en: 'Running coding agents across multiple providers, subscriptions, devices, and local models quickly fragments into disconnected terminals with no shared governance or usage visibility.',
+      pt: 'Operar agentes de programação em vários provedores, assinaturas, dispositivos e modelos locais rapidamente se fragmenta em terminais isolados, sem governança nem visibilidade de uso.',
+    },
+    constraint: {
+      en: 'mncode is an independent, unofficial MIT fork of the T3 Code source code (not affiliated with, endorsed by, or maintained by T3 Tools, Inc.), with its own branding, zero Clerk dependency, and fail-closed MCP approvals.',
+      pt: 'O mncode é um fork independente e não oficial sob licença MIT do código-fonte do T3 Code (sem afiliação, endosso ou manutenção da T3 Tools, Inc.), com marca própria, zero Clerk e aprovações MCP fail-closed.',
+    },
+    approach: {
+      en: 'Builds on threads, Git worktrees, and web, Electron desktop, iOS, and Android clients across Claude Code, Codex, Antigravity, OpenCode, Cursor, local servers, and ACP agents. Adds an Agent Control Plane, scheduled Bots, the Cloudflare-native OpenConnect E2EE relay, local MLX and llama.cpp inference with in-app MLX fine-tuning, and multi-account rotation.',
+      pt: 'Parte de threads, Git worktrees e clientes web, desktop Electron, iOS e Android para Claude Code, Codex, Antigravity, OpenCode, Cursor, servidores locais e agentes ACP. Adiciona Agent Control Plane, Bots agendados, relay E2EE OpenConnect em Cloudflare, inferência local MLX e llama.cpp com fine-tuning MLX no app e rotação de contas.',
+    },
+    outcome: {
+      en: 'Open source under the MIT license with public desktop releases, a bilingual developer guide at mneves75.github.io/mncode/, and formally verified TLA+ specs for critical orchestration invariants.',
+      pt: 'Open source sob licença MIT com releases públicos de desktop, guia bilíngue para desenvolvedores em mneves75.github.io/mncode/ e especificações TLA+ verificadas formalmente para invariantes críticos de orquestração.',
+    },
+    stack: ['TypeScript', 'Electron', 'React Native', 'Cloudflare Workers'],
+    category: 'Developer tools',
+    status: { en: 'Open source · Web, Desktop & Mobile', pt: 'Open source · Web, Desktop e Mobile' },
+    source: 'https://github.com/mneves75/mncode',
+    live: 'https://mneves75.github.io/mncode/',
+    image: '/images/projects/mncode.webp',
+    alt: {
+      en: 'The mncode documentation home page in dark mode: “mncode. Your coding agents in one place.” beside a red-lit stack illustration marked mn, with the sidebar navigation and the unofficial T3 Code fork notice.',
+      pt: 'A página inicial da documentação do mncode em modo escuro: “mncode. Your coding agents in one place.” ao lado de uma ilustração em camadas com luz vermelha e a marca mn, com menu lateral e aviso de fork não oficial do T3 Code.',
+    },
+    featured: false,
+    openSource: true,
+    diagram: ['coding agents', 'Control Plane', 'OpenConnect E2EE', 'web, desktop & mobile'],
+  },
+  {
     slug: 'open-profile-manager',
     title: 'Open Profile Manager',
     kicker: { en: 'MACOS / OPERATIONS', pt: 'MACOS / OPERAÇÕES' },

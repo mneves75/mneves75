@@ -6,6 +6,16 @@ All notable changes to this repository are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.18.0] - 2027-01-01
+
+### Added
+
+- Dedicated bilingual `/work/mncode/` and `/pt-br/work/mncode/` project pages (50 projects total), dark-mode `1600×1000` cover with `1200×750` OG share copy and `400w`/`800w` srcset copies, pt-BR diagram labels, and updated route/browser count assertions.
+
+### Security
+
+- Pinned transitive `domutils` to `^4.1.2` in `package.json` overrides (`GHSA-42h4-gpjh-8xhf`, `GHSA-67qx-9g9r-35qr`).
+
 ## [1.17.0] - 2026-12-30
 
 ### Added
