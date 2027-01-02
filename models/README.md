@@ -14,7 +14,7 @@ everystate models/WorkPage.tla
 
 The language actions follow `worker/index.js` and `worker/language.js`. Origin and language negotiation are boolean inputs taken after parsing. The model covers individual requests and their resulting cookie values. Concurrent responses and the browser's optimistic cookie write are outside this model.
 
-The work-page actions follow `src/components/WorkIndex.astro`, `src/components/project-book.ts`, and the pause control in `src/layouts/BaseLayout.astro`. The book uses all eight positions. Four ledger rows exercise both release states, with archive and current entries, and a category with zero matches. An accepted gesture is modeled as a next or previous action. Raw input, timers, CSS rendering and real focus behavior still need browser coverage. `TurnDisplayed` represents the CSS visibility rule.
+The work-page actions follow `src/components/WorkIndex.astro`, `src/components/ProjectBook.astro`, and the pause control in `src/layouts/BaseLayout.astro`. The book uses all eight positions. Four ledger rows exercise both release states, with archive and current entries, and a category with zero matches. An accepted gesture is modeled as a next or previous action. Raw input, timers, CSS rendering and real focus behavior still need browser coverage. `TurnDisplayed` represents the CSS visibility rule.
 
 Both runs exhaust the reachable states of their finite abstractions. They complement the site's browser gate. They do not establish conformance between the JavaScript and these models.
 

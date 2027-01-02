@@ -34,12 +34,104 @@ const copy = locale === 'pt'
   </div>
 </figure>
 
-{/* Hide non-initial spreads before lazy-image scheduling (~47 KiB saved on Slow 4G); restore all leaves on DOMContentLoaded if the module did not mount (BeforeEnhancement). */}
-<script is:inline>for(const b of document.querySelectorAll('[data-project-book]'))b.querySelectorAll('[data-book-leaf]').forEach((l,i)=>{if(i>1)l.setAttribute('hidden','')});addEventListener('DOMContentLoaded',()=>{for(const b of document.querySelectorAll('[data-project-book]:not([data-book-ready])'))b.querySelectorAll('[data-book-leaf]').forEach(l=>l.removeAttribute('hidden'))},{once:true})</script>
+{/* Atomic progressive enhancement (WorkPage.tla MountBook): no-JS keeps all 8 leaves visible and controls hidden; with JS, pagination mounts synchronously right after the markup so off-spread covers are never fetched on Slow 4G and no intermediate hidden-controls state exists. */}
+<script is:inline>
+  {
+    for (const book of document.querySelectorAll('[data-project-book]')) {
+      if (!(book instanceof HTMLElement) || book.dataset.bookReady) continue;
+      const list = book.querySelector('[data-book-list]');
+      const leaves = Array.from(book.querySelectorAll('[data-book-leaf]')).filter((el) => el instanceof HTMLElement);
+      const controls = book.querySelector('[data-book-controls]');
+      const previous = book.querySelector('[data-book-prev]');
+      const next = book.querySelector('[data-book-next]');
+      const status = book.querySelector('[data-book-status]');
+      if (
+        !(list instanceof HTMLElement)
+        || !(controls instanceof HTMLElement)
+        || !(previous instanceof HTMLButtonElement)
+        || !(next instanceof HTMLButtonElement)
+        || !(status instanceof HTMLElement)
+        || leaves.length < 3
+      ) continue;
 
-<script>
-  import { mountProjectBooks } from './project-book';
-  mountProjectBooks();
+      let spread = 0;
+      /** @type {HTMLElement | null} */
+      let turn = null;
+      /** @type {{ id: number, x: number, y: number } | null} */
+      let gesture = null;
+      let suppressClickUntil = 0;
+      const lastSpread = Math.ceil(leaves.length / 2) - 1;
+      const clearTurn = () => { turn?.remove(); turn = null; };
+      const render = () => {
+        leaves.forEach((leaf, index) => { leaf.hidden = Math.floor(index / 2) !== spread; });
+        previous.setAttribute('aria-disabled', String(spread === 0));
+        next.setAttribute('aria-disabled', String(spread === lastSpread));
+        status.textContent = `${book.dataset.bookPages} ${spread * 2 + 1}–${Math.min(spread * 2 + 2, leaves.length)} / ${leaves.length}`;
+      };
+      /** @param {number} requested */
+      const goTo = (requested) => {
+        const target = Math.max(0, Math.min(lastSpread, requested));
+        if (target === spread) return;
+        clearTurn();
+        const forward = target > spread;
+        const source = leaves[spread * 2 + (forward ? 1 : 0)] ?? leaves[spread * 2];
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion !== 'on';
+        if (!reduced && source) {
+          const clone = /** @type {HTMLElement} */ (source.cloneNode(true));
+          turn = clone;
+          clone.removeAttribute('data-book-leaf');
+          clone.dataset.bookTurn = '';
+          clone.setAttribute('aria-hidden', 'true');
+          clone.inert = true;
+          clone.classList.add('book-turn', forward ? 'book-turn-forward' : 'book-turn-back');
+          const finish = () => { if (turn === clone) clearTurn(); };
+          clone.addEventListener('animationend', finish, { once: true });
+          clone.addEventListener('animationcancel', finish, { once: true });
+          list.append(clone);
+          requestAnimationFrame(() => { if (turn === clone && clone.getAnimations().length === 0) clearTurn(); });
+        }
+        if (source?.parentElement && leaves.some((leaf) => leaf.contains(document.activeElement))) {
+          (forward ? next : previous).focus({ preventScroll: true });
+        }
+        spread = target;
+        render();
+      };
+      previous.addEventListener('click', () => goTo(spread - 1));
+      next.addEventListener('click', () => goTo(spread + 1));
+      book.addEventListener('keydown', (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const target = event.key === 'ArrowLeft' ? spread - 1
+          : event.key === 'ArrowRight' ? spread + 1
+          : event.key === 'Home' ? 0
+          : event.key === 'End' ? lastSpread
+          : null;
+        if (target === null) return;
+        event.preventDefault();
+        goTo(target);
+      });
+      list.addEventListener('pointerdown', (event) => {
+        if (event.pointerType !== 'touch' || !event.isPrimary) return;
+        gesture = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      });
+      list.addEventListener('pointerup', (event) => {
+        if (!gesture || gesture.id !== event.pointerId) return;
+        const dx = event.clientX - gesture.x;
+        const dy = event.clientY - gesture.y;
+        gesture = null;
+        if (Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+        suppressClickUntil = performance.now() + 400;
+        goTo(spread + (dx < 0 ? 1 : -1));
+      });
+      list.addEventListener('pointercancel', () => { gesture = null; });
+      list.addEventListener('click', (event) => {
+        if (performance.now() < suppressClickUntil) { event.preventDefault(); event.stopPropagation(); }
+      }, { capture: true });
+      render();
+      list.tabIndex = 0;
+      controls.hidden = false;
+      book.dataset.bookReady = 'true';
+    }
+  }
 </script>
 
 <style>

@@ -1068,8 +1068,16 @@ check('glass-boot enforces credentials:omit and no-referrer on /_glass/*, is ide
     }
     return route.abort();
   });
+  await page.addInitScript(() => {
+    Object.assign(window, { __origFetch: window.fetch, __origBeacon: navigator.sendBeacon });
+  });
   await page.goto('https://mvneves-dev-staging.mvneves.workers.dev/');
   await nextPaint(page);
+  const stagingUntouched = await page.evaluate(() => {
+    const w = /** @type {Window & { __origFetch?: unknown, __origBeacon?: unknown }} */ (/** @type {unknown} */ (window));
+    return window.fetch === w.__origFetch && navigator.sendBeacon === w.__origBeacon;
+  });
+  assert.equal(stagingUntouched, true, 'glass-boot wrapped fetch or sendBeacon on non-production origin');
   assert.deepEqual(stagingGlassPaths, [], `glass-boot loaded on non-production origin: ${stagingGlassPaths.join(', ')}`);
 });
 

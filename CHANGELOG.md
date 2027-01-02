@@ -14,12 +14,12 @@ All notable changes to this repository are documented here. The format follows
 - `worker/language.js`: replaced multi-split/regex `Accept-Language` and `Cookie` parsing with strict `O(N)` zero-allocation ASCII scanners preserving exact RFC 9110 §12.4.2 and first-cookie semantics.
 - `public/glass-boot.js`: enforced `credentials: "omit"` alongside `referrerPolicy: "no-referrer"` on same-origin `/_glass/*` `fetch` and `sendBeacon` requests so the first-party `mn-lang` cookie is never attached to cookieless analytics; replaced function-property expandos with a `Symbol.for` `WeakSet` guard (clearing `astro check` to 0 errors, 0 warnings, 0 hints).
 - `src/layouts/BaseLayout.astro` & `src/components/terminal-runtime.ts`: fixed stale `theme-color` values (`#f6f7f8` / `#0e0e0d` → `#fafbf9` / `#101318`, matching `--paper`), unified terminal and header theme toggling, stopped `scrambleTo`/`countup` `requestAnimationFrame` loops immediately when paused, hidden, or scrolled off-screen, and invalidated cached `magnetic` rects on passive `scroll`/`resize`.
-- `src/components/project-book.ts`: replaced the hardcoded 600 ms fallback timer with `animationcancel` + next-frame `getAnimations()` cleanup.
+- `src/components/ProjectBook.astro`: replaced the hardcoded 600 ms fallback timer with `animationcancel` + next-frame `getAnimations()` cleanup and moved pagination mount into one atomic synchronous script (preserving `WorkPage.tla` `BeforeEnhancement` with zero intermediate hidden-controls state).
 
 ### Performance
 
 - Lazy-loaded the hidden `MN://TERMINAL` runtime (`src/components/terminal-runtime.ts`) on first activation (`mn`, Konami, or `⌘K`), removing an eager module request from all 114 pages; moved comments out of inline `<head>` bootstrap scripts.
-- `src/components/ProjectBook.astro`: hid off-spread book leaves (`i > 1`) synchronously before Slow-4G lazy-image scheduling (with a `DOMContentLoaded` restore guard preserving `BeforeEnhancement` if the module fails to mount and keeping all 8 leaves visible without JS), eliminating 5 off-spread cover downloads on `/work/` and `/pt-br/work/` and adding `fetchpriority="high"` on the initial spread and `fetchpriority="low"` on below-fold lazy covers.
+- `src/components/ProjectBook.astro`: mounted pagination atomically before Slow-4G lazy-image scheduling (keeping all 8 leaves visible without JS), eliminating 5 off-spread cover downloads on `/work/` and `/pt-br/work/` and adding `fetchpriority="high"` on the initial spread and `fetchpriority="low"` on below-fold lazy covers.
 - `scripts/test-routes.mjs` & `scripts/test-browser.mjs`: single-read `dist/` HTML, `O(N)` `visibleMarkup`, 32-byte image header reads, in-memory `dist/` snapshot, bounded browser concurrency, and regression coverage for zero `HEAD /` subrequests, `glass-boot.js` cookie omission and origin gating, `theme-color` sync, and lazy terminal loading.
 
 ## [1.18.0] - 2027-01-01
