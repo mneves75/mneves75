@@ -19,7 +19,7 @@ const copy = locale === 'pt'
       {projects.map((project, index) => (
         <li class="book-leaf" data-book-leaf>
           <a href={href(locale, `/work/${project.slug}/`)} class="book-project">
-            <img src={project.image} srcset={coverSrcset(project.image!)} sizes="(min-width: 944px) 390px, calc((100vw - 7rem) / 2)" alt={project.alt[locale]} width="1600" height="1000" loading={index < 2 ? undefined : 'lazy'} decoding="async" />
+            <img src={project.image} srcset={coverSrcset(project.image!)} sizes="(min-width: 944px) 390px, calc((100vw - 7rem) / 2)" alt={project.alt[locale]} width="1600" height="1000" loading={index < 2 ? undefined : 'lazy'} fetchpriority={index < 2 ? 'high' : undefined} decoding="async" />
             <span class="book-project-name">{project.title}{stageOf(project) !== 'live' && <span class="book-stage">{stageLabels[stageOf(project)][locale]}</span>} <span aria-hidden="true">↗</span></span>
           </a>
           <span class="book-folio" aria-hidden="true">{index + 1}</span>
@@ -33,6 +33,9 @@ const copy = locale === 'pt'
     <button type="button" data-book-next>{copy.next} <span aria-hidden="true">→</span></button>
   </div>
 </figure>
+
+{/* Hide non-initial spreads before lazy-image scheduling so Slow-4G visits do not fetch off-spread covers (~47 KiB). No-JS keeps all 8 leaves visible. */}
+<script is:inline>for(const b of document.querySelectorAll('[data-project-book]'))b.querySelectorAll('[data-book-leaf]').forEach((l,i)=>{if(i>1)l.setAttribute('hidden','')})</script>
 
 <script>
   import { mountProjectBooks } from './project-book';

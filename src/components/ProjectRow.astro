@@ -13,7 +13,7 @@ const stage = stageOf(project);
 <article class="project-row" data-project-row data-category={project.category} data-stage={stage}>
   <a class="project-image" href={url} tabindex="-1" aria-hidden="true">
     {project.image
-      ? <img src={project.image} srcset={coverSrcset(project.image)} sizes="auto, 7.5rem" alt={project.alt[locale]} width="1600" height="1000" loading="lazy" decoding="async" />
+      ? <img src={project.image} srcset={coverSrcset(project.image)} sizes="auto, 7.5rem" alt={project.alt[locale]} width="1600" height="1000" loading="lazy" fetchpriority="low" decoding="async" />
       : <span class="image-plate"><span class="plate-prompt">$</span> {project.slug}</span>}
   </a>
   <div class="project-copy">

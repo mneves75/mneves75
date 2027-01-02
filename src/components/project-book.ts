@@ -12,14 +12,12 @@ export function mountProjectBooks(): void {
 
     let spread = 0;
     let turn: HTMLElement | null = null;
-    let cleanupTimer: ReturnType<typeof setTimeout> | undefined;
     let gesture: { id: number; x: number; y: number } | null = null;
     let suppressClickUntil = 0;
     const lastSpread = Math.ceil(leaves.length / 2) - 1;
     const clearTurn = () => {
       turn?.remove();
       turn = null;
-      clearTimeout(cleanupTimer);
     };
     const render = () => {
       leaves.forEach((leaf, index) => { leaf.hidden = Math.floor(index / 2) !== spread; });
@@ -35,15 +33,21 @@ export function mountProjectBooks(): void {
       const source = leaves[spread * 2 + (forward ? 1 : 0)] ?? leaves[spread * 2];
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion !== 'on';
       if (!reduced) {
-        turn = source.cloneNode(true) as HTMLElement;
-        turn.removeAttribute('data-book-leaf');
-        turn.dataset.bookTurn = '';
-        turn.setAttribute('aria-hidden', 'true');
-        turn.inert = true;
-        turn.classList.add('book-turn', forward ? 'book-turn-forward' : 'book-turn-back');
-        turn.addEventListener('animationend', clearTurn, { once: true });
-        list.append(turn);
-        cleanupTimer = setTimeout(clearTurn, 600);
+        const clone = source.cloneNode(true) as HTMLElement;
+        turn = clone;
+        clone.removeAttribute('data-book-leaf');
+        clone.dataset.bookTurn = '';
+        clone.setAttribute('aria-hidden', 'true');
+        clone.inert = true;
+        clone.classList.add('book-turn', forward ? 'book-turn-forward' : 'book-turn-back');
+        const finish = () => { if (turn === clone) clearTurn(); };
+        clone.addEventListener('animationend', finish, { once: true });
+        clone.addEventListener('animationcancel', finish, { once: true });
+        list.append(clone);
+        // If CSS animations are disabled/unsupported after mount, clean up on the next frame instead of leaking a clone.
+        requestAnimationFrame(() => {
+          if (turn === clone && clone.getAnimations().length === 0) clearTurn();
+        });
       }
       // A touch gesture may have focused an outgoing project; never leave focus in a hidden leaf.
       if (source.parentElement && leaves.some((leaf) => leaf.contains(document.activeElement))) {

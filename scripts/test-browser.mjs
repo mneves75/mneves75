@@ -1,9 +1,9 @@
 // Browser gate: drives the built site in real Chrome with the CSP from dist/_headers enforced.
 // The route test only reads static HTML; every JS bug fixed in 1.6.x slipped past it.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { dirname, extname, join, normalize } from 'node:path';
+import { dirname, extname, join, normalize, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import worker from '../worker/index.js';
@@ -12,10 +12,25 @@ const root = fileURLToPath(new URL('../dist/', import.meta.url));
 /** @type {Record<string, string>} */
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain', '.webmanifest': 'application/manifest+json' };
 
+// Snapshot dist/ once into memory so local browser checks pay zero per-request disk I/O.
+/** @type {Map<string, Buffer>} */
+const distFiles = new Map();
+/** @param {string} dir */
+const snapshotDist = (dir) => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const file = join(dir, entry.name);
+    if (entry.isDirectory()) snapshotDist(file);
+    else distFiles.set(`/${relative(root, file).split(sep).join('/')}`, readFileSync(file));
+  }
+};
+snapshotDist(root);
+
 // Cloudflare _headers semantics: every matching rule applies in order, repeated names comma-join, `! Name` detaches.
 /** @type {{ pattern: RegExp, lines: string[] }[]} */
 const rules = [];
-for (const line of readFileSync(join(root, '_headers'), 'utf8').split('\n')) {
+const headersBuf = distFiles.get('/_headers');
+assert.ok(headersBuf, 'dist/_headers missing; run bun run build first');
+for (const line of headersBuf.toString('utf8').split('\n')) {
   if (!line.trim() || line.startsWith('#')) continue;
   if (line.startsWith('/')) rules.push({ pattern: new RegExp(`^${line.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`), lines: [] });
   else rules.at(-1)?.lines.push(line.trim());
@@ -35,23 +50,25 @@ const headersFor = (path) => {
   return out;
 };
 /** Cloudflare `not_found_handling: "404-page"`: the nearest 404.html up the directory tree. @param {string} path */
-const notFoundFile = (path) => {
+const notFoundPath = (path) => {
   for (let dir = dirname(path.endsWith('/') ? `${path}x` : path); ; dir = dirname(dir)) {
-    const candidate = join(root, dir, '404.html');
-    if (existsSync(candidate)) return candidate;
+    const candidate = `${dir === '/' ? '' : dir}/404.html`;
+    if (distFiles.has(candidate)) return candidate;
     if (dir === '/') throw new Error('dist has no 404.html');
   }
 };
 
 /** Workers Static Assets for one path: status, `_headers` and body. @param {string} path */
 const asset = (path) => {
-  let file = normalize(join(root, path));
-  if (!file.startsWith(root)) return { status: 400, headers: {}, body: Buffer.alloc(0) };
-  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-  const found = existsSync(file);
-  if (!found) file = notFoundFile(path);
+  const normalized = normalize(path).replace(/\\/g, '/');
+  if (!normalized.startsWith('/') || normalized.includes('/../')) return { status: 400, headers: {}, body: Buffer.alloc(0) };
+  let key = normalized.endsWith('/') ? `${normalized}index.html` : normalized;
+  if (!distFiles.has(key) && distFiles.has(`${normalized}/index.html`)) key = `${normalized}/index.html`;
+  const found = distFiles.has(key);
+  if (!found) key = notFoundPath(normalized);
+  const body = distFiles.get(key) ?? Buffer.alloc(0);
   // Rule headers win over the extension type, as Cloudflare's _headers does (the security.txt rule sets a charset).
-  return { status: found ? 200 : 404, headers: { 'content-type': types[extname(file)] ?? 'application/octet-stream', ...headersFor(path) }, body: readFileSync(file) };
+  return { status: found ? 200 : 404, headers: { 'content-type': types[extname(key)] ?? 'application/octet-stream', ...headersFor(normalized) }, body };
 };
 // The paths in wrangler.jsonc's `run_worker_first` go through worker/index.js, whose ASSETS binding is the static
 // server above; read from the config so the emulation cannot drift from production routing.
@@ -77,14 +94,14 @@ const EDGE_STUB = {
   'x-served-by': 'test-stub-x-served-by',
 };
 const EDGE_STUB_COOKIE = 'mn-lang=stub; Path=/';
+let headRootSubrequests = 0;
 const ASSETS = {
   /** @param {Request} request */
   fetch: async (request) => {
-    const { status, headers, body } = asset(decodeURIComponent(new URL(request.url).pathname));
-    // The edge stamps these on the root asset. They describe that subrequest, so the Worker must not copy them onto a
-    // response it builds itself (it used to advertise `cf-cache-status: HIT` on its `no-store` 302). The set-cookie
-    // stands in for one the asset never sends: it appears only on the HEAD whose headers the Worker borrows.
-    const edge = decodeURIComponent(new URL(request.url).pathname) === '/'
+    const pathname = decodeURIComponent(new URL(request.url).pathname);
+    if (pathname === '/' && request.method === 'HEAD') headRootSubrequests += 1;
+    const { status, headers, body } = asset(pathname);
+    const edge = pathname === '/'
       ? { ...EDGE_STUB, ...(request.method === 'HEAD' ? { 'set-cookie': EDGE_STUB_COOKIE } : {}) }
       : {};
     return new Response(request.method === 'HEAD' ? null : new Uint8Array(body), { status, headers: { ...headers, ...edge } });
@@ -131,13 +148,17 @@ const fail = (name, error) => {
   failures.push(name);
   console.error(`  FAIL ${name}\n       ${error instanceof Error ? error.message.split('\n').join('\n       ') : String(error)}`);
 };
+/** @type {(() => Promise<void>)[]} */
+const tasks = [];
+/** @param {() => Promise<void>} fn */
+const enqueue = (fn) => { tasks.push(fn); };
 /**
  * @param {string} name @param {(page: import('playwright-core').Page) => Promise<void>} fn
  * @param {import('playwright-core').BrowserContextOptions} [options]
  * @param {{ plantsViolations?: boolean, visitsMissingRoutes?: boolean }} [flags] opt out of the console-error assertion
  *   for violations the check plants itself, or tolerate the 404 document load of a deliberately missing route
  */
-const check = async (name, fn, options = {}, { plantsViolations = false, visitsMissingRoutes = false } = {}) => {
+const check = (name, fn, options = {}, { plantsViolations = false, visitsMissingRoutes = false } = {}) => enqueue(async () => {
   // English by default: a Portuguese system locale would send the root to /pt-br/ and move every check that opens /.
   const context = await browser.newContext({ locale: 'en-US', ...options });
   await context.addInitScript(probe);
@@ -156,7 +177,7 @@ const check = async (name, fn, options = {}, { plantsViolations = false, visitsM
   } finally {
     await context.close();
   }
-};
+});
 /** @param {import('playwright-core').Page} page @returns {Promise<string[]>} */
 const violations = (page) => page.evaluate(() => /** @type {ProbedWindow} */ (/** @type {unknown} */ (window)).__csp);
 /** Waits until the probe has recorded at least `n` violations. @param {import('playwright-core').Page} page @param {number} n */
@@ -193,7 +214,7 @@ const assertInputFocus = async (/** @type {import('playwright-core').Locator} */
 
 console.log(`browser gate on ${base} (${browser.version()})`);
 
-await check('CSP detector catches planted violations (positive control)', async (page) => {
+check('CSP detector catches planted violations (positive control)', async (page) => {
   await page.goto(`${base}/`);
   await page.evaluate(() => {
     const style = document.createElement('style'); style.textContent = 'b{color:red}'; document.head.append(style);
@@ -205,7 +226,7 @@ await check('CSP detector catches planted violations (positive control)', async 
   assert.ok(seen.some((v) => v.includes('evil.example')), `planted external script not reported: ${seen}`);
 }, {}, { plantsViolations: true });
 
-await check('script-src allows the analytics beacon path and nothing else on its host', async (page) => {
+check('script-src allows the analytics beacon path and nothing else on its host', async (page) => {
   // Stand in for the edge-injected beacon without the network. Routing is scoped to this check: request
   // interception on every context disturbs cross-document view transitions (spurious InvalidStateError).
   await page.route('https://static.cloudflareinsights.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
@@ -221,7 +242,7 @@ await check('script-src allows the analytics beacon path and nothing else on its
 }, {}, { plantsViolations: true });
 
 const pages = ['/', '/pt-br/', '/work/', '/pt-br/work/', '/work/skills/', '/pt-br/work/dnschat/', '/about/', '/pt-br/about/', '/recommendations/', '/pt-br/recommendations/', '/sponsor/', '/pt-br/sponsor/', '/contact/', '/pt-br/contact/'];
-await check(`no CSP violations on ${pages.length} pages and both 404s; both languages show collaboration evidence`, async (page) => {
+check(`no CSP violations on ${pages.length} pages and both 404s; both languages show collaboration evidence`, async (page) => {
   const evidence = [
     'openclaw/openclaw/pull/852',
     'libracoder/kiri/pull/52',
@@ -263,7 +284,7 @@ await check(`no CSP violations on ${pages.length} pages and both 404s; both lang
 }, {}, { visitsMissingRoutes: true });
 
 for (const path of ['/', '/pt-br/']) {
-  await check(`home computer links to the displayed project by keyboard and touch ${path}`, async page => {
+  check(`home computer links to the displayed project by keyboard and touch ${path}`, async page => {
     await page.goto(`${base}${path}`);
     const computer = page.locator('[data-computer]');
     assert.equal(await computer.isVisible(), true, 'missing project computer');
@@ -289,7 +310,7 @@ for (const path of ['/', '/pt-br/']) {
     assert.equal(new URL(page.url()).pathname, `${path}work/msx-expert-xp800/`);
   }, { hasTouch: true, reducedMotion: 'reduce', viewport: { width: 360, height: 800 } });
 
-  await check(`home computer respects pause and changes projects with a mouse ${path}`, async page => {
+  check(`home computer respects pause and changes projects with a mouse ${path}`, async page => {
     await page.goto(`${base}${path}`);
     const computer = page.locator('[data-computer]');
     const moving = () => computer.evaluate(el => el.getAnimations({ subtree: true }).length);
@@ -301,24 +322,27 @@ for (const path of ['/', '/pt-br/']) {
     assert.equal(await moving(), 0, 'changing project ignored pause');
   }, { reducedMotion: 'no-preference', viewport: { width: 1440, height: 900 } });
 
-  const context = await browser.newContext({ javaScriptEnabled: false, locale: 'en-US' });
-  try {
-    const page = await context.newPage();
-    await page.goto(`${base}${path}`);
-    const computer = page.locator('[data-computer]');
-    assert.equal(await computer.locator('button:visible').count(), 0, 'inactive controls without JS');
-    assert.equal(await computer.locator(`a[href="${path}work/msx-expert-xp800/"]`).isVisible(), true);
-  } catch (error) { fail(`home computer without JS ${path}`, error); }
-  finally { await context.close(); }
+  enqueue(async () => {
+    const context = await browser.newContext({ javaScriptEnabled: false, locale: 'en-US' });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${base}${path}`);
+      const computer = page.locator('[data-computer]');
+      assert.equal(await computer.locator('button:visible').count(), 0, 'inactive controls without JS');
+      assert.equal(await computer.locator(`a[href="${path}work/msx-expert-xp800/"]`).isVisible(), true);
+      console.log(`  ok  home computer without JS ${path}`);
+    } catch (error) { fail(`home computer without JS ${path}`, error); }
+    finally { await context.close(); }
+  });
 }
 
-await check('missing /pt-br/ route serves the localized 404', async (page) => {
+check('missing /pt-br/ route serves the localized 404', async (page) => {
   const response = await page.goto(`${base}/pt-br/missing/`);
   assert.equal(response?.status(), 404);
   assert.equal(await page.locator('main h1').textContent(), 'Página não encontrada');
 }, {}, { visitsMissingRoutes: true });
 
-await check('⌘K palette: filter, arrows, Enter, Esc; empty Enter does nothing', async (page) => {
+check('⌘K palette: filter, arrows, Enter, Esc; empty Enter does nothing', async (page) => {
   await page.goto(`${base}/`);
   const palette = page.locator('#command-palette');
   const paletteOpen = () => palette.evaluate((d) => /** @type {HTMLDialogElement} */ (d).open);
@@ -345,7 +369,7 @@ await check('⌘K palette: filter, arrows, Enter, Esc; empty Enter does nothing'
   await Promise.all([page.waitForURL('**/work/skills/', { waitUntil: 'load' }), page.keyboard.press('Enter')]);
 });
 
-await check('pause control persists and stops marquee animation and page transitions', async (page) => {
+check('pause control persists and stops marquee animation and page transitions', async (page) => {
   await page.addInitScript(() => {
     window.addEventListener('pagereveal', (event) => {
       const { viewTransition } = /** @type {Event & { viewTransition?: ViewTransition }} */ (event);
@@ -373,14 +397,14 @@ await check('pause control persists and stops marquee animation and page transit
   assert.equal(await transitionState(), 'running', 'navigation did not animate after resuming');
 });
 
-await check('reduced motion: no animation, no pause control, scrollable marquee', async (page) => {
+check('reduced motion: no animation, no pause control, scrollable marquee', async (page) => {
   await page.goto(`${base}/`);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), undefined);
   assert.equal(await page.isVisible('[data-motion-toggle]'), false, 'pause control shown to reduced-motion users');
   assert.equal(await page.locator('.page-home .marquee').evaluate((m) => getComputedStyle(m).overflowX), 'auto');
 }, { reducedMotion: 'reduce' });
 
-await check('work filter hides rows with [hidden] and announces the count', async (page) => {
+check('work filter hides rows with [hidden] and announces the count', async (page) => {
   await page.goto(`${base}/work/`);
   const rows = page.locator('[data-project-row]');
   const total = await rows.count();
@@ -394,7 +418,7 @@ await check('work filter hides rows with [hidden] and announces the count', asyn
   assert.equal(await page.locator('[data-project-row]:visible').count(), total);
 });
 
-await check('in-motion filter shows only unreleased work, each with a stage badge, and hides an empty archive', async (page) => {
+check('in-motion filter shows only unreleased work, each with a stage badge, and hides an empty archive', async (page) => {
   await page.goto(`${base}/work/`);
   const unreleased = await page.locator('[data-project-row]:not([data-stage="live"])').count();
   assert.ok(unreleased > 0, 'no unreleased project rendered; the check would pass vacuously');
@@ -409,7 +433,7 @@ await check('in-motion filter shows only unreleased work, each with a stage badg
 });
 
 for (const [path, width] of /** @type {const} */ ([['/work/', 1280], ['/pt-br/work/', 390]])) {
-  await check(`work row text keeps its geometry during hover and keyboard focus ${path} ${width}px`, async (page) => {
+  check(`work row text keeps its geometry during hover and keyboard focus ${path} ${width}px`, async (page) => {
     await page.goto(`${base}${path}`);
     await page.evaluate(() => document.fonts.ready);
     await page.click('[data-filter="in-motion"]');
@@ -433,7 +457,7 @@ for (const [path, width] of /** @type {const} */ ([['/work/', 1280], ['/pt-br/wo
   }, { viewport: { width, height: 850 } });
 }
 
-await check('terminal stops writing once closed', async (page) => {
+check('terminal stops writing once closed', async (page) => {
   await page.clock.install();
   await page.goto(`${base}/`);
   await page.keyboard.press('Control+k');
@@ -469,13 +493,13 @@ await check('terminal stops writing once closed', async (page) => {
 // → us"). The owner's own Chrome lists English first and Portuguese third: reading only the top language served it English.
 // Crawlers send no Accept-Language; internal navigation never bounces.
 /** @param {string} name @param {() => Promise<void>} fn */
-const httpCheck = async (name, fn) => {
+const httpCheck = (name, fn) => enqueue(async () => {
   try { await fn(); console.log(`  ok  ${name}`); } catch (error) { fail(name, error); }
-};
+});
 /** @param {string} path @param {Record<string, string>} headers @param {string} [method] */
 const rootFetch = (path, headers, method = 'GET') => fetch(`${base}${path}`, { method, headers, redirect: 'manual' });
 
-await httpCheck('served robots and sitemap preserve the intended policy and significant-change dates', async () => {
+httpCheck('served robots and sitemap preserve the intended policy and significant-change dates', async () => {
   const robots = await rootFetch('/robots.txt', {});
   assert.equal(robots.status, 200, 'robots.txt is not accessible');
   assert.match(robots.headers.get('content-type') ?? '', /text\/plain/);
@@ -505,7 +529,7 @@ await httpCheck('served robots and sitemap preserve the intended policy and sign
   assert.doesNotMatch(xml, /\/404(?:[/.<])|missing-search-control|utm_source=/, 'non-indexable or campaign URL in sitemap');
 });
 
-await httpCheck('initial HTML is attributable in both languages; campaigns and 404s stay out of canonicals', async () => {
+httpCheck('initial HTML is attributable in both languages; campaigns and 404s stay out of canonicals', async () => {
   for (const path of ['/', '/pt-br/', '/work/skills/', '/pt-br/work/skills/', '/about/', '/pt-br/about/']) {
     for (const source of ['chatgpt.com', 'chatgpt.com.evil.example']) {
       const response = await rootFetch(`${path}?utm_source=${source}`, { 'accept-language': 'en-US' });
@@ -555,6 +579,12 @@ const languageCases = [
   ['pt;q=0x1,en;q=0.9', {}, 'en'],
   ['pt;q=.9,en;q=0.8', {}, 'en'],
   ['pt;q=0.9999,en;q=0.8', {}, 'en'],
+  ['pt;q=0.001,en;q=0.8', {}, 'pt'],
+  ['pt;q=0.0001,en;q=0.8', {}, 'en'],
+  ['pt;q=1.001,en;q=0.8', {}, 'en'],
+  ['pt;foo=1;q=0.5,en;q=0.8', {}, 'pt'],
+  ['pt foo,en', {}, 'en'],
+  ['en-US', { cookie: 'xmn-lang=pt' }, 'en'],
   ['pt-BR', { cookie: 'mn-lang=en' }, 'en'],
   ['en-US', { cookie: 'mn-theme=dark; mn-lang=pt' }, 'pt'],
   ['pt-BR', { cookie: 'mn-lang=fr' }, 'pt'],
@@ -564,7 +594,7 @@ const languageCases = [
   ['pt-BR', { referer: `${base}/pt-br/` }, 'en'],
   ['pt-BR', { referer: 'https://www.google.com/' }, 'pt'],
 ];
-await httpCheck(`root language: ${languageCases.length} Accept-Language, cookie and navigation cases`, async () => {
+httpCheck(`root language: ${languageCases.length} Accept-Language, cookie and navigation cases`, async () => {
   for (const [acceptLanguage, extra, expected] of languageCases) {
     const response = await rootFetch('/', { ...(acceptLanguage === null ? {} : { 'accept-language': acceptLanguage }), ...extra });
     const label = `${JSON.stringify(acceptLanguage)} ${JSON.stringify(extra)}`;
@@ -576,7 +606,7 @@ await httpCheck(`root language: ${languageCases.length} Accept-Language, cookie 
     }
   }
 });
-await httpCheck('root language: headers, query, HEAD, POST and other paths', async () => {
+httpCheck('root language: headers, query, HEAD, POST and other paths', async () => {
   const redirect = await rootFetch('/?utm_source=test', { 'accept-language': 'pt-BR' });
   assert.equal(redirect.status, 302);
   const target = new URL(redirect.headers.get('location') ?? '', base);
@@ -595,7 +625,7 @@ await httpCheck('root language: headers, query, HEAD, POST and other paths', asy
     assert.equal((await rootFetch(path, { 'accept-language': 'pt-BR' })).status, 200, `${path} redirected`);
   }
 });
-await httpCheck('root language: an explicit choice is re-issued by the server (Safari caps script-set cookies at 7 days)', async () => {
+httpCheck('root language: an explicit choice is re-issued by the server (Safari caps script-set cookies at 7 days)', async () => {
   /** @type {[string, string, number][]} */
   const refreshCases = [['en', 'pt-BR', 200], ['pt', 'en-US', 302]];
   for (const [choice, acceptLanguage, status] of refreshCases) {
@@ -610,7 +640,7 @@ await httpCheck('root language: an explicit choice is re-issued by the server (S
     assert.equal(response.headers.get('set-cookie'), null, `a cookie was set without a valid choice (${cookie})`);
   }
 });
-await httpCheck('POST /lang: only the site itself sets the choice, as an HTTP cookie', async () => {
+httpCheck('POST /lang: only the site itself sets the choice, as an HTTP cookie', async () => {
   const origin = new URL(base).origin;
   const accepted = await rootFetch('/lang?set=pt', { origin, 'sec-fetch-site': 'same-origin' }, 'POST');
   assert.equal(accepted.status, 204, `same-origin choice not accepted: ${accepted.status}`);
@@ -631,7 +661,7 @@ await httpCheck('POST /lang: only the site itself sets the choice, as an HTTP co
     assert.equal(response.headers.get('set-cookie'), null, `${method} ${path} set a cookie`);
   }
 });
-await httpCheck("the Worker's own responses carry the site's security headers (_headers /*), never the subrequest's edge headers", async () => {
+httpCheck("the Worker's own responses carry the site's security headers (_headers /*), never the subrequest's edge headers", async () => {
   // _headers applies only to asset responses, so the redirect and /lang would otherwise go out bare.
   const names = Object.keys(headersFor('/'));
   assert.ok(names.includes('content-security-policy') && names.includes('strict-transport-security'), `no /* security rule: ${names}`);
@@ -655,13 +685,14 @@ await httpCheck("the Worker's own responses carry the site's security headers (_
   // Local workerd has no Cloudflare edge. The stub and public hosts each have a distinct positive control.
   if (!process.env.BASE_URL) {
     assert.equal(english.headers.get('cf-ray'), EDGE_STUB['cf-ray']);
+    assert.equal(headRootSubrequests, 0, `Worker issued ${headRootSubrequests} HEAD / asset subrequest(s); expected 0`);
   } else if (new URL(base).hostname === '127.0.0.1') {
     assert.equal(english.headers.get('cf-ray'), null, 'unexpected edge header on local workerd');
   } else {
     assert.ok(english.headers.get('cf-ray'), 'missing Cloudflare edge request ID');
   }
 });
-await check('root language: a Portuguese browser lands on /pt-br/, and choosing English sticks', async (page) => {
+check('root language: a Portuguese browser lands on /pt-br/, and choosing English sticks', async (page) => {
   await page.goto(`${base}/`);
   assert.equal(new URL(page.url()).pathname, '/pt-br/', 'pt-BR browser not sent to /pt-br/');
   await Promise.all([page.waitForURL(`${base}/`), page.click('.header-control[data-lang-switch="en"]')]);
@@ -669,7 +700,7 @@ await check('root language: a Portuguese browser lands on /pt-br/, and choosing 
   await page.goto(`${base}/`);
   assert.equal(new URL(page.url()).pathname, '/', 'the English choice was not remembered on the next visit');
 }, { locale: 'pt-BR' });
-await check('root language: an English browser stays on /, and choosing Portuguese sticks', async (page) => {
+check('root language: an English browser stays on /, and choosing Portuguese sticks', async (page) => {
   await page.goto(`${base}/`);
   assert.equal(new URL(page.url()).pathname, '/', 'en-US browser was redirected');
   // The choice must reach the server as an HTTP cookie before any later visit to / (Safari keeps a script-set one 7 days).
@@ -683,7 +714,7 @@ await check('root language: an English browser stays on /, and choosing Portugue
   assert.equal(new URL(page.url()).pathname, '/pt-br/', 'the Portuguese choice was not remembered on the next visit');
 }, { locale: 'en-US' });
 
-await check('no horizontal overflow at 360px', async (page) => {
+check('no horizontal overflow at 360px', async (page) => {
   for (const path of ['/', '/pt-br/', '/work/', '/pt-br/work/skills/', '/about/', '/sponsor/', '/pt-br/sponsor/', '/contact/']) {
     await page.goto(`${base}${path}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `horizontal overflow on ${path}`);
@@ -691,7 +722,7 @@ await check('no horizontal overflow at 360px', async (page) => {
 }, { viewport: { width: 360, height: 780 } });
 
 // The design contract's minimum is 320px, where the five-item header nav and the sponsor rows are tightest in pt-BR.
-await check('no horizontal overflow at 320px, header nav included', async (page) => {
+check('no horizontal overflow at 320px, header nav included', async (page) => {
   for (const path of ['/', '/pt-br/', '/sponsor/', '/pt-br/sponsor/']) {
     await page.goto(`${base}${path}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `horizontal overflow on ${path}`);
@@ -703,7 +734,7 @@ await check('no horizontal overflow at 320px, header nav included', async (page)
 // An eager image below the first screen is fetched by the preload scanner alongside the render-blocking CSS and the
 // fonts, which on a slow phone connection delays the first paint; an image on the first screen must not be lazy, or
 // it waits for layout. The phone viewport is where eager covers cost the most.
-await check('images below the first screen load lazily; images on it do not', async (page) => {
+check('images below the first screen load lazily; images on it do not', async (page) => {
   for (const path of ['/', '/pt-br/', '/work/', '/pt-br/work/', '/work/dnschat/', '/about/']) {
     await page.goto(`${base}${path}`);
     const wrong = await page.evaluate(() => [...document.images].flatMap((img) => {
@@ -716,7 +747,7 @@ await check('images below the first screen load lazily; images on it do not', as
 }, { viewport: { width: 412, height: 823 } });
 
 // The project cover is the page's largest paint: a phone must fetch the 800w copy, not the 1600px original.
-await check('a phone loads the 800w project cover; a wide desktop loads the original', async (page) => {
+check('a phone loads the 800w project cover; a wide desktop loads the original', async (page) => {
   // DPR 1.75 (Lighthouse's phone): 359px x 1.75 needs the 800w copy; 1052px x 1.75 needs the original.
   for (const [width, height, expected] of /** @type {const} */ ([[412, 823, '/images/projects/800/dnschat.webp'], [1920, 1080, '/images/projects/dnschat.webp']])) {
     await page.setViewportSize({ width, height });
@@ -747,7 +778,7 @@ const layoutShift = async (page) => {
 };
 // Budget 0.001, a hundredth of Google's 0.1 "good" line: a font swap leaves ~0.000005 of sub-pixel noise.
 const SHIFT_BUDGET = 0.001;
-await check('home keeps stable geometry on load, scroll, hover and keyboard focus', async (page) => {
+check('home keeps stable geometry on load, scroll, hover and keyboard focus', async (page) => {
   await page.addInitScript(trackLayoutShifts);
   await page.goto(`${base}/`);
   await page.evaluate(() => document.fonts.ready);
@@ -791,7 +822,7 @@ await check('home keeps stable geometry on load, scroll, hover and keyboard focu
 }, { viewport: { width: 1280, height: 800 } });
 
 // Positive control for the check above: a planted shift must register, or a silent observer would pass it.
-await check('layout-shift probe registers a planted shift (positive control)', async (page) => {
+check('layout-shift probe registers a planted shift (positive control)', async (page) => {
   await page.addInitScript(trackLayoutShifts);
   await page.goto(`${base}/work/`);
   await page.evaluate(() => document.fonts.ready);
@@ -808,7 +839,7 @@ const waitForBookTurn = (/** @type {import('playwright-core').Page} */ page) => 
 
 for (const path of ['/work/', '/pt-br/work/']) {
   for (const width of [320, 360, 390, 1440]) {
-    await check(`project book: keyboard, links, stages, focus and motion ${path} ${width}px`, async (page) => {
+    check(`project book: keyboard, links, stages, focus and motion ${path} ${width}px`, async (page) => {
       await page.goto(`${base}${path}`);
       const book = page.locator('[data-project-book]');
       await book.locator('[data-book-controls]').waitFor({ state: 'visible', timeout: 5000 });
@@ -844,17 +875,21 @@ for (const path of ['/work/', '/pt-br/work/']) {
       assert.equal(await book.locator('[data-book-list]').evaluate((list) => getComputedStyle(list).touchAction), 'pan-y pinch-zoom');
     }, { viewport: { width, height: 900 } });
   }
-  const context = await browser.newContext({ javaScriptEnabled: false, locale: 'en-US' });
-  try {
-    const page = await context.newPage();
-    await page.goto(`${base}${path}`);
-    assert.equal(await page.locator('[data-book-leaf]:visible').count(), 8, 'no-JS book must expose every project');
-    assert.equal(await page.locator('[data-book-controls]:visible').count(), 0);
-    assert.equal(await page.locator('[data-project-row]:visible').count(), 50, 'no-JS index must expose every project');
-    assert.equal(await page.locator('[data-filter]:visible').count(), 0, 'no-JS filters must not expose inactive controls');
-  } finally { await context.close(); }
+  enqueue(async () => {
+    const context = await browser.newContext({ javaScriptEnabled: false, locale: 'en-US' });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${base}${path}`);
+      assert.equal(await page.locator('[data-book-leaf]:visible').count(), 8, 'no-JS book must expose every project');
+      assert.equal(await page.locator('[data-book-controls]:visible').count(), 0);
+      assert.equal(await page.locator('[data-project-row]:visible').count(), 50, 'no-JS index must expose every project');
+      assert.equal(await page.locator('[data-filter]:visible').count(), 0, 'no-JS filters must not expose inactive controls');
+      console.log(`  ok  project book without JS ${path}`);
+    } catch (error) { fail(`project book without JS ${path}`, error); }
+    finally { await context.close(); }
+  });
 
-  await check(`project book: native touch, pinch zoom and header pause ${path}`, async (page) => {
+  check(`project book: native touch, pinch zoom and header pause ${path}`, async (page) => {
     /** @param {import('playwright-core').CDPSession} client @param {number} x @param {number} y */
     const pinch = async (client, x, y) => {
       /** @param {number} distance */
@@ -920,6 +955,101 @@ for (const path of ['/work/', '/pt-br/work/']) {
     } finally { await cdp.detach(); }
   }, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 }
+
+check('terminal lazy-loads on "mn" trigger and keeps theme-color synced with --paper', async (page) => {
+  /** @type {string[]} */
+  const jsUrls = [];
+  page.on('request', (req) => { if (req.url().includes('terminal-runtime')) jsUrls.push(req.url()); });
+  await page.goto(`${base}/`);
+  await nextPaint(page);
+  assert.equal(jsUrls.length, 0, `terminal runtime loaded eagerly on normal visit: ${jsUrls.join(', ')}`);
+  // Header theme toggle updates theme-color to exact --paper values (#101318 dark / #fafbf9 light).
+  await page.click('[data-theme-toggle]');
+  const afterHeader = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme,
+    metas: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.getAttribute('content')),
+  }));
+  const expectedFirst = afterHeader.theme === 'dark' ? '#101318' : '#fafbf9';
+  assert.ok(afterHeader.metas.length > 0 && afterHeader.metas.every((c) => c === expectedFirst), `header theme-color mismatch: ${JSON.stringify(afterHeader)}`);
+  // Typing "mn" outside an input loads the lazy chunk and opens the terminal.
+  await page.keyboard.type('mn');
+  await page.waitForSelector('#mn-terminal[open]');
+  assert.ok(jsUrls.length >= 1, 'terminal runtime chunk did not load on activation');
+  await page.fill('#mn-input', 'theme');
+  await page.keyboard.press('Enter');
+  const afterTerminal = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme,
+    metas: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.getAttribute('content')),
+  }));
+  assert.notEqual(afterTerminal.theme, afterHeader.theme, 'terminal theme command did not toggle theme');
+  const expectedSecond = afterTerminal.theme === 'dark' ? '#101318' : '#fafbf9';
+  assert.ok(afterTerminal.metas.every((c) => c === expectedSecond), `terminal theme-color mismatch: ${JSON.stringify(afterTerminal)}`);
+  await page.keyboard.press('Escape');
+});
+
+check('glass-boot enforces credentials:omit and no-referrer on /_glass/* and stays inactive off production origin', async (page) => {
+  const glassBootSource = process.env.BASE_URL
+    ? await (await fetch(`${base}/glass-boot.js`)).text()
+    : (distFiles.get('/glass-boot.js')?.toString('utf8') ?? '');
+  assert.ok(glassBootSource.length > 0, 'glass-boot.js missing');
+  /** @type {{ url: string, cookie: string | undefined, referer: string | undefined }[]} */
+  const glassRequests = [];
+  /** @type {() => void} */
+  let resolveBeacon = () => {};
+  const beaconSeen = new Promise((resolve) => { resolveBeacon = () => resolve(undefined); });
+  await page.route('https://mvneves.dev/**', async (route) => {
+    const req = route.request();
+    const pathname = new URL(req.url()).pathname;
+    if (pathname === '/') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        headers: { 'set-cookie': 'mn-lang=en; Path=/; SameSite=Lax; Secure' },
+        body: '<!doctype html><html><head><script defer src="/glass-boot.js" data-project="mvneves-dev" data-persistence="cookieless" data-host="/_glass" data-origin="https://mvneves.dev"></script></head><body>ok</body></html>',
+      });
+    }
+    if (pathname === '/glass-boot.js') return route.fulfill({ status: 200, contentType: 'text/javascript', body: glassBootSource });
+    if (pathname === '/_glass/s.js') return route.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.glass={init(cfg){window.__glassCfg=cfg;}};' });
+    if (pathname.startsWith('/_glass/')) {
+      const h = await req.allHeaders();
+      glassRequests.push({ url: pathname, cookie: h.cookie, referer: h.referer });
+      if (pathname === '/_glass/f') resolveBeacon();
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (pathname === '/other') {
+      const h = await req.allHeaders();
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ hasCookie: Boolean(h.cookie) }) });
+    }
+    return route.abort();
+  });
+  await page.goto('https://mvneves.dev/');
+  await page.waitForFunction(() => Boolean(/** @type {Window & { __glassCfg?: unknown }} */ (window).__glassCfg));
+  const control = await page.evaluate(async () => {
+    await fetch('/_glass/e', { method: 'POST', body: '{}' });
+    navigator.sendBeacon('/_glass/f', '{}');
+    const res = await fetch('/other');
+    return res.json();
+  });
+  await beaconSeen;
+  // Positive control: cookie exists on https://mvneves.dev and is sent to ordinary same-origin routes.
+  assert.equal(control.hasCookie, true, 'positive control: mn-lang cookie was not sent to /other');
+  assert.equal(glassRequests.length, 2, `expected 2 /_glass/* requests, saw ${glassRequests.length}`);
+  for (const r of glassRequests) {
+    assert.equal(r.cookie, undefined, `${r.url} leaked first-party cookie: ${r.cookie}`);
+    assert.equal(r.referer, undefined, `${r.url} leaked Referer header: ${r.referer}`);
+  }
+});
+
+// Drain independent checks with bounded concurrency (4 locally, 2 against remote hosts).
+const isRemoteBase = Boolean(process.env.BASE_URL && !/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::|\/|$)/.test(base));
+const concurrency = isRemoteBase ? 2 : 4;
+let nextTask = 0;
+await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, async () => {
+  while (nextTask < tasks.length) {
+    const task = tasks[nextTask++];
+    await task();
+  }
+}));
 
 await browser.close();
 server.close();

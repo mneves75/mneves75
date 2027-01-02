@@ -1,11 +1,29 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SITE_HEADERS } from '../worker/site-headers.js';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
+/** Every built page keyed by its URL path ('/', '/work/hay/', '/404.html'), read once from disk. @type {Map<string, string>} */
+const builtPages = new Map();
+/** @param {string} dir */
+const collectPages = (dir) => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const file = join(dir, entry.name);
+    if (entry.isDirectory()) collectPages(file);
+    else if (entry.name.endsWith('.html')) builtPages.set(`/${relative(root, file).split(sep).join('/')}`.replace(/(^|\/)index\.html$/, '$1'), readFileSync(file, 'utf8'));
+  }
+};
+collectPages(root);
+/** @param {string} route */
+const pageHtml = (route) => {
+  const html = builtPages.get(route);
+  assert.ok(html !== undefined, `missing output for ${route}`);
+  return html;
+};
 /** sha256 of the cover each og/<slug>.jpg share copy was made from, written by scripts/og-covers.sh. @type {Record<string, string>} */
 const ogCoverSources = existsSync(join(projectRoot, 'src/data/og-covers.json')) ? JSON.parse(readFileSync(join(projectRoot, 'src/data/og-covers.json'), 'utf8')) : {};
 // Project routes come from the sitemap, so a new project can never be left out of these checks (STOA once was).
@@ -19,12 +37,8 @@ const routes = [
   '/pt-br/', '/pt-br/work/', '/pt-br/about/', '/pt-br/recommendations/', '/pt-br/sponsor/', '/pt-br/contact/', '/pt-br/404.html',
   ...projectRoutes,
 ];
-/** @param {string} route */
-const outputFile = (route) => (route.endsWith('.html') ? join(root, route) : join(root, route, 'index.html'));
 for (const route of routes) {
-  const file = outputFile(route);
-  assert.ok(existsSync(file), `missing output for ${route}`);
-  const html = readFileSync(file, 'utf8');
+  const html = pageHtml(route);
   assert.match(html, /<html lang="(?:en|pt-BR)">/, `missing language on ${route}`);
   assert.match(html, /<title>[^<]+<\/title>/, `missing title on ${route}`);
   assert.doesNotMatch(html, /pt-br\/pt-br/, `duplicated locale prefix on ${route}`);
@@ -58,13 +72,13 @@ for (const route of routes) {
   }
   if (route === '/pt-br/') assert.match(html, /<link rel="canonical" href="https:\/\/mvneves\.dev\/pt-br\/">/, 'malformed pt-BR homepage canonical');
 }
-const home = readFileSync(join(root, 'index.html'), 'utf8');
-const ptHome = readFileSync(join(root, 'pt-br', 'index.html'), 'utf8');
-const recommendations = readFileSync(join(root, 'recommendations', 'index.html'), 'utf8');
-const ptRecommendations = readFileSync(join(root, 'pt-br', 'recommendations', 'index.html'), 'utf8');
-const work = readFileSync(join(root, 'work', 'index.html'), 'utf8');
-const ptWork = readFileSync(join(root, 'pt-br', 'work', 'index.html'), 'utf8');
-const bolao = readFileSync(join(root, 'work', 'bolao-2026', 'index.html'), 'utf8');
+const home = pageHtml('/');
+const ptHome = pageHtml('/pt-br/');
+const recommendations = pageHtml('/recommendations/');
+const ptRecommendations = pageHtml('/pt-br/recommendations/');
+const work = pageHtml('/work/');
+const ptWork = pageHtml('/pt-br/work/');
+const bolao = pageHtml('/work/bolao-2026/');
 const sitemap = sitemapXml;
 const headers = readFileSync(join(root, '_headers'), 'utf8');
 // Security headers are invisible until production serves them; assert them here, not in review.
@@ -100,7 +114,7 @@ assert.match(home, /Three decades shipping/);
 // it out of the orphan check, so assert it is really there.
 const fundingLinks = ['https://github.com/sponsors/mneves75', 'https://www.patreon.com/cw/Marcus376', 'https://www.paypal.com/paypalme/mnevespt'];
 for (const route of ['/sponsor/', '/pt-br/sponsor/']) {
-  const html = readFileSync(outputFile(route), 'utf8');
+  const html = pageHtml(route);
   for (const url of fundingLinks) assert.ok(html.includes(`href="${url}"`), `${route}: missing funding link ${url}`);
   // Body only: the meta description carries the same sentence, and that would make this pass with the visible note gone.
   assert.match(html.slice(html.indexOf('</head>')), /funding file|arquivo de financiamento/, `${route}: the visible page no longer says where the links come from`);
@@ -123,9 +137,9 @@ assert.match(headers, /connect-src 'self';/, 'connect-src must stay same-origin'
 // style-src carries no 'unsafe-inline', so no built page may contain an inline <style> block or style attribute.
 assert.doesNotMatch(headers, /style-src [^;]*'unsafe-inline'/, "style-src still allows 'unsafe-inline'");
 for (const route of routes) {
-  assert.doesNotMatch(readFileSync(outputFile(route), 'utf8'), /<style\b|\sstyle="/, `inline style on ${route} would be blocked by style-src`);
+  assert.doesNotMatch(pageHtml(route), /<style\b|\sstyle="/, `inline style on ${route} would be blocked by style-src`);
 }
-assert.match(readFileSync(join(root, 'pt-br', '404.html'), 'utf8'), /<h1[^>]*>Página não encontrada<\/h1>/, 'pt-BR 404 page is not localized');
+assert.match(pageHtml('/pt-br/404.html'), /<h1[^>]*>Página não encontrada<\/h1>/, 'pt-BR 404 page is not localized');
 assert.ok(!existsSync(join(root, 'pt-br', '404')), 'pt-BR 404 left behind as a routable /pt-br/404/ directory');
 // Accessibility contracts that axe cannot see in static output.
 assert.match(home, /<span class="decoder"[^>]*aria-hidden="true"/, 'hero decoder must stay out of the heading accessible name');
@@ -135,9 +149,9 @@ assert.equal((home.match(/data-palette-item/g) ?? []).length, 7 + 6 + PROJECTS, 
 assert.match(ptHome, /Abrir GitHub/, 'pt-BR palette label not localized');
 assert.match(home, /"@type":"ProfilePage"/, 'home JSON-LD should be ProfilePage');
 assert.match(work, /"@type":"WebPage"/, 'work index JSON-LD should be WebPage');
-const hay = readFileSync(join(root, 'pt-br', 'work', 'hay', 'index.html'), 'utf8');
+const hay = pageHtml('/pt-br/work/hay/');
 assert.match(hay, /avaliação pareada/, 'hay pt-BR diagram label missing');
-const mncode = readFileSync(join(root, 'pt-br', 'work', 'mncode', 'index.html'), 'utf8');
+const mncode = pageHtml('/pt-br/work/mncode/');
 assert.match(mncode, /agentes de código/, 'mncode pt-BR diagram label missing');
 assert.match(home, /data-theme-toggle/);
 assert.match(home, /command-palette/);
@@ -177,21 +191,18 @@ const searchCheck = async (name, fn) => {
     console.error(`  FAIL ${name}\n       ${error instanceof Error ? error.message.split('\n').join('\n       ') : String(error)}`);
   }
 };
-/** Every built page keyed by its URL path ('/', '/work/hay/', '/404.html'). @type {Map<string, string>} */
-const builtPages = new Map();
-/** @param {string} dir */
-const collectPages = (dir) => {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const file = join(dir, entry.name);
-    if (entry.isDirectory()) collectPages(file);
-    else if (entry.name.endsWith('.html')) builtPages.set(`/${relative(root, file).split(sep).join('/')}`.replace(/(^|\/)index\.html$/, '$1'), readFileSync(file, 'utf8'));
-  }
-};
-collectPages(root);
 /** @param {string} text */
 const decodeEntities = (text) => text.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+/** @type {Map<string, Record<string, string>[]>} */
+const metaTagsCache = new Map();
 /** @param {string} html @returns {Record<string, string>[]} */
-const metaTags = (html) => [...html.matchAll(/<meta\b([^>]*)>/g)].map(([, attrs]) => Object.fromEntries([...attrs.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, key, value]) => [key, value])));
+const metaTags = (html) => {
+  let cached = metaTagsCache.get(html);
+  if (cached) return cached;
+  cached = [...html.matchAll(/<meta\b([^>]*)>/g)].map(([, attrs]) => Object.fromEntries([...attrs.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, key, value]) => [key, value])));
+  metaTagsCache.set(html, cached);
+  return cached;
+};
 /** @param {string} html @param {string} key name= or property= */
 const metaContent = (html, key) => metaTags(html).find((tag) => tag.name === key || tag.property === key)?.content;
 /** @param {string} html */
@@ -228,31 +239,59 @@ const ldNodes = (value) => {
   visit(value);
   return nodes;
 };
+/** @type {Map<string, LdNode[]>} */
+const pageNodesCache = new Map();
 /** @param {string} html */
-const pageNodes = (html) => ldNodes(ldBlocks(html).map((block) => JSON.parse(block)));
+const pageNodes = (html) => {
+  let cached = pageNodesCache.get(html);
+  if (cached) return cached;
+  cached = ldNodes(ldBlocks(html).map((block) => JSON.parse(block)));
+  pageNodesCache.set(html, cached);
+  return cached;
+};
 /** @param {LdNode[]} nodes @param {string} type */
 const ofType = (nodes, type) => nodes.filter((node) => listOf(node, '@type').includes(type));
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+/** @type {Map<string, RegExp>} */
+const tagRegexCache = new Map();
+/** @param {string} lowerName */
+const tagRegexFor = (lowerName) => {
+  let re = tagRegexCache.get(lowerName);
+  if (!re) {
+    re = new RegExp(`<(/?)${lowerName}(?=[\\s>/])[^>]*>`, 'gi');
+    tagRegexCache.set(lowerName, re);
+  }
+  return re;
+};
+/** @type {Map<string, string>} */
+const visibleMarkupCache = new Map();
 /**
  * Markup a visitor can see: without scripts, closed dialogs (the command palette), templates, and elements that are
  * `hidden` or `aria-hidden="true"`, each with its whole subtree (same-name tags are counted, so nesting is safe).
+ * O(N) single-pass chunk collection (replaces O(N^2) repeated string slicing).
  * @param {string} html
  */
 const visibleMarkup = (html) => {
-  let out = html.replace(/<script\b[\s\S]*?<\/script>/g, ' ');
+  const cached = visibleMarkupCache.get(html);
+  if (cached !== undefined) return cached;
+  const src = html.replace(/<script\b[\s\S]*?<\/script>/g, ' ');
+  /** @type {string[]} */
+  const chunks = [];
+  let cursor = 0;
   const open = /<([a-z][\w-]*)\b([^>]*)>/gi;
-  for (let match = open.exec(out); match; match = open.exec(out)) {
+  for (let match = open.exec(src); match; match = open.exec(src)) {
     const [tag, name = '', attrs = ''] = match;
     // Attribute values are blanked first so class="x hidden" does not read as the hidden attribute.
     const hidden = /\saria-hidden="true"/.test(attrs) || /\shidden(?=[\s=/]|$)/.test(attrs.replace(/"[^"]*"/g, '""'));
     if (!hidden && !/^(?:dialog|template)$/i.test(name)) continue;
+    const lower = name.toLowerCase();
     let end = match.index + tag.length;
-    if (!VOID_TAGS.has(name.toLowerCase()) && !tag.endsWith('/>')) {
-      const tags = new RegExp(`<(/?)${name}(?=[\\s>/])[^>]*>`, 'gi');
+    if (!VOID_TAGS.has(lower) && !tag.endsWith('/>')) {
+      const tags = tagRegexFor(lower);
       tags.lastIndex = match.index;
       let depth = 0;
-      end = out.length;
-      for (let found = tags.exec(out); found; found = tags.exec(out)) {
+      end = src.length;
+      for (let found = tags.exec(src); found; found = tags.exec(src)) {
         if (found[0].endsWith('/>')) continue;
         depth += found[1] ? -1 : 1;
         if (depth === 0) {
@@ -260,44 +299,80 @@ const visibleMarkup = (html) => {
           break;
         }
       }
-      assert.ok(end < out.length || depth === 0, `visibleMarkup: <${name}> at ${match.index} is never closed`);
+      assert.ok(end < src.length || depth === 0, `visibleMarkup: <${name}> at ${match.index} is never closed`);
     }
-    out = `${out.slice(0, match.index)} ${out.slice(end)}`;
-    open.lastIndex = match.index;
+    chunks.push(src.slice(cursor, match.index), ' ');
+    cursor = end;
+    open.lastIndex = end;
   }
+  chunks.push(src.slice(cursor));
+  const out = chunks.join('');
+  visibleMarkupCache.set(html, out);
   return out;
 };
+/** @type {Map<string, string>} */
+const visibleTextCache = new Map();
 /** Text a visitor can read (see visibleMarkup). @param {string} html */
-const visibleText = (html) => decodeEntities(visibleMarkup(html).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
-/** Format and pixel size from a PNG, JPEG or WebP header. @param {Buffer} bytes */
-const imageSize = (bytes) => {
-  if (bytes.readUInt32BE(0) === 0x89504e47) return { format: 'png', width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
-  if (bytes[0] === 0xff && bytes[1] === 0xd8) {
+const visibleText = (html) => {
+  let cached = visibleTextCache.get(html);
+  if (cached === undefined) {
+    cached = decodeEntities(visibleMarkup(html).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+    visibleTextCache.set(html, cached);
+  }
+  return cached;
+};
+/** @type {Map<string, { format: string, width: number, height: number }>} */
+const imageSizeCache = new Map();
+/** Format and pixel size from a PNG, JPEG or WebP file (cached; reads only 32 header bytes for PNG/WebP). @param {string} file */
+const imageSizeOfFile = (file) => {
+  const cached = imageSizeCache.get(file);
+  if (cached) return cached;
+  const head = Buffer.alloc(32);
+  const fd = openSync(file, 'r');
+  try { readSync(fd, head, 0, 32, 0); } finally { closeSync(fd); }
+  let result;
+  if (head.readUInt32BE(0) === 0x89504e47) {
+    result = { format: 'png', width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
+  } else if (head.toString('ascii', 0, 4) === 'RIFF' && head.toString('ascii', 8, 12) === 'WEBP') {
+    const chunk = head.toString('ascii', 12, 16);
+    if (chunk === 'VP8 ') result = { format: 'webp', width: head.readUInt16LE(26) & 0x3fff, height: head.readUInt16LE(28) & 0x3fff };
+    else if (chunk === 'VP8L') { const bits = head.readUInt32LE(21); result = { format: 'webp', width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 }; }
+    else if (chunk === 'VP8X') result = { format: 'webp', width: head.readUIntLE(24, 3) + 1, height: head.readUIntLE(27, 3) + 1 };
+  } else if (head[0] === 0xff && head[1] === 0xd8) {
+    const bytes = readFileSync(file);
     // Walk the JPEG segments to the first start-of-frame marker (SOF0–SOF15, except DHT/JPG/DAC).
     for (let at = 2; at + 9 < bytes.length;) {
       if (bytes[at] !== 0xff) break;
       const marker = bytes[at + 1];
       if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
-        return { format: 'jpeg', width: bytes.readUInt16BE(at + 7), height: bytes.readUInt16BE(at + 5) };
+        result = { format: 'jpeg', width: bytes.readUInt16BE(at + 7), height: bytes.readUInt16BE(at + 5) };
+        break;
       }
       at += 2 + bytes.readUInt16BE(at + 2);
     }
-    throw new Error('JPEG without a start-of-frame marker');
+    if (!result) throw new Error('JPEG without a start-of-frame marker');
   }
-  if (bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') {
-    const chunk = bytes.toString('ascii', 12, 16);
-    if (chunk === 'VP8 ') return { format: 'webp', width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
-    if (chunk === 'VP8L') { const bits = bytes.readUInt32LE(21); return { format: 'webp', width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 }; }
-    if (chunk === 'VP8X') return { format: 'webp', width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
+  if (!result) throw new Error('not a PNG, JPEG or WebP file');
+  imageSizeCache.set(file, result);
+  return result;
+};
+/** @type {Map<string, string>} */
+const sha256Cache = new Map();
+/** @param {string} file */
+const sha256OfFile = (file) => {
+  let cached = sha256Cache.get(file);
+  if (!cached) {
+    cached = createHash('sha256').update(readFileSync(file)).digest('hex');
+    sha256Cache.set(file, cached);
   }
-  throw new Error('not a PNG, JPEG or WebP file');
+  return cached;
 };
 // Cloudflare _headers semantics (as in the browser gate): every matching rule applies in order and `! Name` detaches.
-/** @type {{ pattern: RegExp, lines: string[] }[]} */
+/** @type {{ raw: string, pattern: RegExp, lines: string[] }[]} */
 const headerRules = [];
 for (const line of headers.split('\n')) {
   if (!line.trim() || line.startsWith('#')) continue;
-  if (line.startsWith('/')) headerRules.push({ pattern: new RegExp(`^${line.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`), lines: [] });
+  if (line.startsWith('/')) headerRules.push({ raw: line.trim(), pattern: new RegExp(`^${line.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`), lines: [] });
   else headerRules.at(-1)?.lines.push(line.trim());
 }
 /** @param {string} path */
@@ -472,7 +547,7 @@ await searchCheck('og:image is a built file with its real size, fetchable cross-
     const { pathname } = new URL(image);
     const file = join(root, pathname);
     assert.ok(existsSync(file), `${route}: og:image ${pathname} is not in dist`);
-    const { format, ...size } = imageSize(readFileSync(file));
+    const { format, ...size } = imageSizeOfFile(file);
     // LinkedIn documents no WebP/AVIF support and several 2026 reports show it dropping them: previews stay PNG/JPEG.
     assert.ok(format === 'png' || format === 'jpeg', `${route}: og:image ${pathname} is ${format}; link previews need PNG or JPEG`);
     assert.deepEqual({ width: Number(metaContent(html, 'og:image:width')), height: Number(metaContent(html, 'og:image:height')) }, size, `${route}: declared og:image size differs from ${pathname}`);
@@ -486,7 +561,7 @@ await searchCheck('og:image is a built file with its real size, fetchable cross-
       assert.equal(image, `${SITE}${cover[1].replace(/^\/images\/projects\/([^/]+)\.webp$/, '/images/projects/og/$1.jpg')}`, `${route}: og:image is not the JPEG share copy of the project cover`);
       // og-covers.sh records the sha256 of the cover each copy was made from, so a replaced cover with a stale copy fails.
       const slug = cover[1].replace(/^\/images\/projects\/([^/]+)\.webp$/, '$1');
-      const sourceHash = createHash('sha256').update(readFileSync(join(projectRoot, 'public', cover[1]))).digest('hex');
+      const sourceHash = sha256OfFile(join(projectRoot, 'public', cover[1]));
       assert.equal(ogCoverSources[slug], sourceHash, `${route}: share copy og/${slug}.jpg was not made from the current cover; run bash scripts/og-covers.sh`);
       assert.equal(metaContent(html, 'og:image:alt'), cover[2], `${route}: og:image:alt is not the cover alt text`);
     } else {
@@ -612,14 +687,11 @@ await searchCheck('every page has exactly one <h1>', () => {
   assert.equal(headingOneFaults(sampleProjectHtml.replace('</main>', '<h1>Second</h1></main>')).length, 1, 'planted second <h1> not caught');
 });
 
-/** Pixel width of a WebP file (lossy VP8, lossless VP8L or extended VP8X). @param {string} file */
+/** Pixel width of a WebP file (lossy VP8, lossless VP8L or extended VP8X; 32-byte header read, cached). @param {string} file */
 const webpWidth = (file) => {
-  const bytes = readFileSync(file);
-  const chunk = bytes.toString('latin1', 12, 16);
-  if (chunk === 'VP8 ') return bytes.readUInt16LE(26) & 0x3fff;
-  if (chunk === 'VP8L') return 1 + (bytes.readUInt16LE(21) & 0x3fff);
-  if (chunk === 'VP8X') return 1 + bytes.readUIntLE(24, 3);
-  throw new Error(`${file} is not a WebP image`);
+  const info = imageSizeOfFile(file);
+  if (info.format !== 'webp') throw new Error(`${file} is not a WebP image`);
+  return info.width;
 };
 // A phone shows a project cover 300-360px wide and a work row 120-190px wide; the 1600px original alone made the cover
 // the slowest part of a project page (LCP over 2 s on simulated mobile). Covers ship 400w and 800w copies.
@@ -727,6 +799,19 @@ await searchCheck(`every preloaded font exists and is at most ${FONT_PRELOAD_BUD
     const file = join(root, href);
     assert.ok(existsSync(file), `preloaded font missing: ${href}`);
     assert.ok(statSync(file).size <= FONT_PRELOAD_BUDGET, `${href} is ${Math.round(statSync(file).size / 1024)} KiB`);
+  }
+});
+
+await searchCheck('worker/site-headers.js mirrors dist/_headers "/*" exactly with no edge-only headers', () => {
+  const rootRule = headerRules.find((rule) => rule.raw === '/*');
+  assert.ok(rootRule, 'dist/_headers has no /* rule');
+  const expected = rootRule.lines.map((line) => {
+    const sepIndex = line.indexOf(':');
+    return [line.slice(0, sepIndex).trim().toLowerCase(), line.slice(sepIndex + 1).trim()];
+  });
+  assert.deepEqual(SITE_HEADERS.map(([k, v]) => [k, v]), expected, 'worker/site-headers.js drifted from dist/_headers /*');
+  for (const [name] of SITE_HEADERS) {
+    assert.ok(!name.startsWith('cf-') && name !== 'set-cookie' && name !== 'server', `edge/subrequest header leaked into worker/site-headers.js: ${name}`);
   }
 });
 

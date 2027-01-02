@@ -1,50 +1,58 @@
 // Root language for mvneves.dev, run only for "/" and "/lang" (assets.run_worker_first in wrangler.jsonc). Only the
 // default export may live here: workerd refuses a main module with a named export that is not a handler (see
-// language.js).
+// language.js). Security headers come directly from worker/site-headers.js (emitted by scripts/csp-headers.mjs from
+// dist/_headers "/*"), eliminating runtime HEAD / asset subrequests and any chance of leaking edge subrequest headers.
 import { choiceCookie, explicitChoice, isLanguage, isSameOrigin, redirectsToPortuguese } from './language.js';
+import { SITE_HEADERS } from './site-headers.js';
 
 const VARY = 'Accept-Language, Cookie';
-// Never copied onto a response the Worker builds itself. Two kinds live here: headers that describe the root page's
-// body (content-type, etag, cache-control…), and headers the edge generated for that one subrequest. Copying the
-// latter made the `/lang` 204 and the `/pt-br/` 302 advertise `cf-cache-status: HIT` while being `no-store`, and
-// carried an unrelated `cf-ray` (and its reporting token) into every generated response.
-const SUBREQUEST_ONLY = new Set([
-  'content-type', 'content-length', 'content-encoding', 'etag', 'last-modified', 'cache-control', 'vary', 'age',
-  'accept-ranges', 'date', 'set-cookie',
-  'cf-cache-status', 'cf-ray', 'cf-apo-via', 'cf-edge-cache', 'cf-bgj', 'server', 'alt-svc', 'report-to', 'nel',
-  'expect-ct', 'via', 'x-cache', 'x-served-by',
-]);
+
+// Pre-built static Headers templates (Response copies headers from init.headers, so templates are never mutated).
+const LANG_NO_STORE = new Headers(SITE_HEADERS);
+LANG_NO_STORE.set('cache-control', 'no-store');
+
+const LANG_405 = new Headers(LANG_NO_STORE);
+LANG_405.set('allow', 'POST');
+
+const LANG_204_EN = new Headers(LANG_NO_STORE);
+LANG_204_EN.append('set-cookie', choiceCookie('en'));
+
+const LANG_204_PT = new Headers(LANG_NO_STORE);
+LANG_204_PT.append('set-cookie', choiceCookie('pt'));
+
+const REDIRECT_BASE = new Headers(LANG_NO_STORE);
+REDIRECT_BASE.set('vary', VARY);
+
+const REDIRECT_PT_PLAIN = new Headers(REDIRECT_BASE);
+REDIRECT_PT_PLAIN.set('location', '/pt-br/');
+
+const REDIRECT_PT_COOKIE = new Headers(REDIRECT_PT_PLAIN);
+REDIRECT_PT_COOKIE.append('set-cookie', choiceCookie('pt'));
 
 /**
- * The headers every response of this site carries (public/_headers "/*": CSP, HSTS, framing, CORP…). _headers applies
- * only to asset responses, so the Worker borrows them from the root page instead of keeping a second copy.
- * @param {Request} request
- * @param {{ ASSETS: { fetch: (request: Request) => Promise<Response> } }} env
+ * Parse ?set=en|pt from a query string without allocating URLSearchParams on the common exact form.
+ * @param {string} search
  */
-async function siteHeaders(request, env) {
-  const page = await env.ASSETS.fetch(new Request(new URL('/', request.url), { method: 'HEAD' }));
-  const headers = new Headers();
-  for (const [name, value] of page.headers) if (!SUBREQUEST_ONLY.has(name)) headers.set(name, value);
-  return headers;
+function readSetParam(search) {
+  if (search === '?set=en') return 'en';
+  if (search === '?set=pt') return 'pt';
+  if (!search) return null;
+  return new URLSearchParams(search).get('set');
 }
 
 /**
  * POST /lang?set=en|pt, sent by the language control on click: the choice as an HTTP cookie, which Safari keeps its
  * full year (a document.cookie one only 7 days). Only the site's own pages may set it.
  * @param {Request} request
- * @param {Headers} headers
+ * @param {string} ownOrigin
+ * @param {string} search
  */
-function storeChoice(request, headers) {
-  headers.set('cache-control', 'no-store');
-  if (request.method !== 'POST') {
-    headers.set('allow', 'POST');
-    return new Response(null, { status: 405, headers });
-  }
-  if (!isSameOrigin(request)) return new Response(null, { status: 403, headers });
-  const choice = new URL(request.url).searchParams.get('set');
-  if (!isLanguage(choice)) return new Response(null, { status: 400, headers });
-  headers.append('set-cookie', choiceCookie(choice));
-  return new Response(null, { status: 204, headers });
+function storeChoice(request, ownOrigin, search) {
+  if (request.method !== 'POST') return new Response(null, { status: 405, headers: LANG_405 });
+  if (!isSameOrigin(request, ownOrigin)) return new Response(null, { status: 403, headers: LANG_NO_STORE });
+  const choice = readSetParam(search);
+  if (!isLanguage(choice)) return new Response(null, { status: 400, headers: LANG_NO_STORE });
+  return new Response(null, { status: 204, headers: choice === 'pt' ? LANG_204_PT : LANG_204_EN });
 }
 
 export default {
@@ -53,20 +61,37 @@ export default {
    * @param {{ ASSETS: { fetch: (request: Request) => Promise<Response> } }} env
    */
   async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === '/lang') return storeChoice(request, await siteHeaders(request, env));
+    const rawUrl = request.url;
+    const schemeEnd = rawUrl.indexOf('://');
+    const pathStart = schemeEnd === -1 ? -1 : rawUrl.indexOf('/', schemeEnd + 3);
+    const qIdx = pathStart === -1 ? -1 : rawUrl.indexOf('?', pathStart);
+    const hashIdx = pathStart === -1 ? -1 : rawUrl.indexOf('#', qIdx === -1 ? pathStart : qIdx);
+    const urlEnd = hashIdx === -1 ? rawUrl.length : hashIdx;
+    const pathEnd = qIdx === -1 ? urlEnd : qIdx;
+    const pathLen = pathStart === -1 ? 0 : pathEnd - pathStart;
+    const hasSearch = qIdx !== -1 && qIdx + 1 < urlEnd;
+
+    if (pathLen === 5 && rawUrl.startsWith('/lang', pathStart)) {
+      const search = hasSearch ? rawUrl.slice(qIdx, urlEnd) : '';
+      return storeChoice(request, rawUrl.slice(0, pathStart), search);
+    }
+
+    const isRoot = pathLen === 1 && rawUrl.charCodeAt(pathStart) === 47; // '/'
+    if (!isRoot) return env.ASSETS.fetch(request);
+
     const choice = explicitChoice(request);
-    if (url.pathname === '/' && redirectsToPortuguese(request)) {
+    if (redirectsToPortuguese(request, choice)) {
       // Fixed path plus the request's own query: no open redirect. Never cached, since it depends on the visitor.
-      const headers = await siteHeaders(request, env);
-      headers.set('location', `/pt-br/${url.search}`);
-      headers.set('cache-control', 'no-store');
-      headers.set('vary', VARY);
+      if (!hasSearch) {
+        return new Response(null, { status: 302, headers: choice ? REDIRECT_PT_COOKIE : REDIRECT_PT_PLAIN });
+      }
+      const headers = new Headers(REDIRECT_BASE);
+      headers.set('location', `/pt-br/${rawUrl.slice(qIdx, urlEnd)}`);
       if (choice) headers.append('set-cookie', choiceCookie(choice));
       return new Response(null, { status: 302, headers });
     }
+
     const response = await env.ASSETS.fetch(request);
-    if (url.pathname !== '/') return response;
     // The English root must not be reused for a visitor who would have been redirected.
     const varied = new Response(response.body, response);
     varied.headers.append('vary', VARY);

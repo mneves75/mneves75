@@ -85,23 +85,7 @@ const counts = projects.reduce<Record<string, number>>((totals, project) => {
   </div>
 </section>
 
-<script is:inline>
-  const status = /** @type {HTMLElement | null} */ (document.querySelector('[data-filter-status]'));
-  const buttons = [...document.querySelectorAll('[data-filter]')].map((element) => /** @type {HTMLButtonElement} */ (element));
-  const rows = [...document.querySelectorAll('[data-project-row]')].map((element) => /** @type {HTMLElement} */ (element));
-  buttons.forEach((button) => button.addEventListener('click', () => {
-    const filter = button.dataset.filter;
-    buttons.forEach((item) => item.setAttribute('aria-pressed', item === button ? 'true' : 'false'));
-    rows.forEach((row) => {
-      row.hidden = filter === 'in-motion' ? row.dataset.stage === 'live' : filter !== 'all' && row.dataset.category !== filter;
-    });
-    const archiveGroup = /** @type {HTMLElement | null} */ (document.querySelector('[data-archive-group]'));
-    if (archiveGroup) archiveGroup.hidden = !archiveGroup.querySelector('[data-project-row]:not([hidden])');
-    const shown = rows.filter((row) => !row.hidden).length;
-    if (status) status.textContent = shown === 1 ? (status.dataset.one ?? '') : (status.dataset.many ?? '').replace('{n}', String(shown));
-  }));
-  document.querySelector('.filter-bar')?.setAttribute('data-filters-ready', '');
-</script>
+<script is:inline>{const s=document.querySelector('[data-filter-status]'),a=document.querySelector('[data-archive-group]'),b=[...document.querySelectorAll('[data-filter]')],r=[...document.querySelectorAll('[data-project-row]')];b.forEach(t=>t.addEventListener('click',()=>{const f=t.getAttribute('data-filter');b.forEach(i=>i.setAttribute('aria-pressed',i===t?'true':'false'));let n=0,ha=false;for(const w of r){const h=f==='in-motion'?w.getAttribute('data-stage')==='live':f!=='all'&&w.getAttribute('data-category')!==f;w.toggleAttribute('hidden',h);if(!h){n++;if(a&&a.contains(w))ha=true}}if(a)a.toggleAttribute('hidden',!ha);if(s)s.textContent=n===1?(s.getAttribute('data-one')??''):(s.getAttribute('data-many')??'').replace('{n}',String(n))}));document.querySelector('.filter-bar')?.setAttribute('data-filters-ready','')}</script>
 
 <style>
   .index-total { margin-inline-start: .3em; color: var(--signal-text); font-size: .42em; vertical-align: .24em; }

@@ -122,25 +122,9 @@ const jsonLd = {
     <meta name="twitter:image:alt" content={ogImageAlt} />
     <title>{title}</title>
     {!noindex && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
+    {/* Restore theme and motion before first paint; skip cross-document view transitions while paused. */}
     <script is:inline>
-      // Restore theme and the motion choice before first paint; no theme attribute means the CSS system-preference fallback wins.
-      {
-        let motionPaused = false;
-        try {
-          const savedTheme = localStorage.getItem('mn-theme');
-          if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
-          motionPaused = localStorage.getItem('mn-motion') === 'off';
-        } catch {}
-        // Motion is opt-in: reduced-motion users and anyone who paused it never receive hidden initial states.
-        if (!motionPaused && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.motion = 'on';
-        // The CSS navigation opt-in also applies when our own motion control is paused.
-        /** @param {PageSwapEvent | PageRevealEvent} event */
-        const skipPausedNavigation = (event) => {
-          if (document.documentElement.dataset.motion !== 'on') event.viewTransition?.skipTransition();
-        };
-        window.addEventListener('pageswap', skipPausedNavigation);
-        window.addEventListener('pagereveal', skipPausedNavigation);
-      }
+      {let p=false;try{const t=localStorage.getItem('mn-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;p=localStorage.getItem('mn-motion')==='off'}catch{}if(!p&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.dataset.motion='on';addEventListener('pageswap',e=>{if(document.documentElement.dataset.motion!=='on')e.viewTransition?.skipTransition()});addEventListener('pagereveal',e=>{if(document.documentElement.dataset.motion!=='on')e.viewTransition?.skipTransition()})}
     </script>
     <script
       defer
@@ -233,16 +217,15 @@ const jsonLd = {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const finePointer = window.matchMedia('(pointer: fine)').matches;
 
-      // --- Theme ---
-      const themeColors = { light: '#f6f7f8', dark: '#0e0e0d' } as const;
+      // --- Theme (kept in step with --paper in global.css and head theme-color metas) ---
+      const themeColors = { light: '#fafbf9', dark: '#101318' } as const;
+      const themeMetas = [...document.querySelectorAll('meta[name="theme-color"]')];
       const applyThemeColor = (theme: 'light' | 'dark') => {
-        // Media-scoped theme-color metas follow the OS, not the manual override.
-        document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', themeColors[theme]));
+        themeMetas.forEach((meta) => meta.setAttribute('content', themeColors[theme]));
       };
       const setTheme = (theme: 'light' | 'dark') => {
         root.dataset.theme = theme;
         applyThemeColor(theme);
-        // Storage can be blocked (private mode, cookie policy) — the theme still applies.
         try { localStorage.setItem('mn-theme', theme); } catch { /* noop */ }
       };
       if (root.dataset.theme === 'light' || root.dataset.theme === 'dark') applyThemeColor(root.dataset.theme);
@@ -252,13 +235,14 @@ const jsonLd = {
           : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       const toggleTheme = () => setTheme(effectiveTheme() === 'light' ? 'dark' : 'light');
       document.querySelector('[data-theme-toggle]')?.addEventListener('click', toggleTheme);
+      document.addEventListener('mn:theme-toggle', toggleTheme);
 
       // --- Motion pause (WCAG 2.2.2): every looping animation is gated on data-motion='on' ---
       const motionOn = () => root.dataset.motion === 'on';
       const motionToggles = document.querySelectorAll<HTMLButtonElement>('[data-motion-toggle], [data-palette-motion]');
       const syncMotionToggle = () => motionToggles.forEach((toggle) => toggle.setAttribute('aria-pressed', String(!motionOn())));
       const toggleMotion = () => {
-        if (reducedMotion) return; // the OS preference wins; the controls are hidden for these users
+        if (reducedMotion) return;
         const pause = motionOn();
         if (pause) delete root.dataset.motion;
         else root.dataset.motion = 'on';
@@ -272,7 +256,7 @@ const jsonLd = {
       // The cookie is written here for the very next request, and stored by the server (POST /lang) for its full year:
       // Safari keeps a document.cookie one only 7 days. keepalive lets the POST finish after the page navigates.
       const rememberLanguage = (event: MouseEvent) => {
-        if (event.type === 'auxclick' && event.button !== 1) return; // middle click opens the link; right click does not
+        if (event.type === 'auxclick' && event.button !== 1) return;
         const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-lang-switch]') : null;
         const choice = link?.dataset.langSwitch;
         if (choice !== 'en' && choice !== 'pt') return;
@@ -282,25 +266,34 @@ const jsonLd = {
       document.addEventListener('click', rememberLanguage);
       document.addEventListener('auxclick', rememberLanguage);
 
-      // --- Command palette ---
+      // --- Command palette (lazily indexed on first open so cold page loads skip querying 63 dialog nodes) ---
       const palette = document.querySelector<HTMLDialogElement>('#command-palette');
       const search = document.querySelector<HTMLInputElement>('[data-palette-search]');
-      // Reduced-motion users never see the pause action (CSS hides it), so it must not take focus or count as a match.
-      const paletteItems = [...document.querySelectorAll<HTMLElement>('[data-palette-item]')]
-        .filter((item) => !(reducedMotion && item.matches('[data-palette-motion]')));
-      const visibleItems = () => paletteItems.filter((item) => !item.hidden);
+      type PaletteEntry = { el: HTMLElement; text: string };
+      let paletteIndex: { items: PaletteEntry[]; groups: HTMLElement[]; empty: HTMLElement | null } | null = null;
+      const getPaletteIndex = () => (paletteIndex ??= {
+        items: [...document.querySelectorAll<HTMLElement>('[data-palette-item]')]
+          .filter((item) => !(reducedMotion && item.matches('[data-palette-motion]')))
+          .map((el) => ({ el, text: (el.textContent ?? '').toLowerCase() })),
+        groups: [...document.querySelectorAll<HTMLElement>('[data-palette-group]')],
+        empty: document.querySelector<HTMLElement>('[data-palette-empty]'),
+      });
       const filterPalette = () => {
+        const { items, groups, empty } = getPaletteIndex();
         const value = (search?.value ?? '').toLowerCase().trim();
-        paletteItems.forEach((item) => {
-          item.hidden = Boolean(value) && !(item.textContent ?? '').toLowerCase().includes(value);
-        });
-        // Group labels only make sense while browsing the full list.
-        document.querySelectorAll<HTMLElement>('[data-palette-group]').forEach((group) => { group.hidden = Boolean(value); });
-        const empty = document.querySelector<HTMLElement>('[data-palette-empty]');
-        if (empty) empty.hidden = visibleItems().length > 0;
+        const filtering = Boolean(value);
+        let anyVisible = false;
+        for (const entry of items) {
+          const hide = filtering && !entry.text.includes(value);
+          if (entry.el.hidden !== hide) entry.el.hidden = hide;
+          if (!hide) anyVisible = true;
+        }
+        for (const group of groups) {
+          if (group.hidden !== filtering) group.hidden = filtering;
+        }
+        if (empty && empty.hidden !== anyVisible) empty.hidden = anyVisible;
       };
       const openPalette = () => {
-        // One modal at a time: the palette and the terminal never stack.
         if (!palette || document.querySelector('dialog[open]')) return;
         if (search) search.value = '';
         filterPalette();
@@ -312,7 +305,36 @@ const jsonLd = {
       document.querySelector('[data-palette-motion]')?.addEventListener('click', () => { toggleMotion(); palette?.close(); });
       document.querySelector('[data-palette-terminal]')?.addEventListener('click', () => {
         palette?.close();
-        document.dispatchEvent(new CustomEvent('mn:terminal-open'));
+        openTerminal();
+      });
+
+      // --- Hidden terminal lazy loader ("mn" sequence, Konami, or ⌘K) ---
+      let terminalRuntime: Promise<typeof import('../components/terminal-runtime')> | null = null;
+      const openTerminal = () => {
+        if (document.querySelector('dialog[open]')) return;
+        (terminalRuntime ??= import('../components/terminal-runtime'))
+          .then((mod) => mod.openTerminal())
+          .catch(() => { terminalRuntime = null; });
+      };
+      document.addEventListener('mn:terminal-open', openTerminal);
+      const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+      let typed = '';
+      let lastTyped = 0;
+      let konamiIdx = 0;
+      document.addEventListener('keydown', (e) => {
+        const t = e.target as HTMLElement;
+        if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || document.querySelector('dialog[open]')) return;
+        if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          if (e.timeStamp - lastTyped > 1000) typed = '';
+          lastTyped = e.timeStamp;
+          typed = (typed + e.key.toLowerCase()).slice(-2);
+          if (typed === 'mn') { typed = ''; openTerminal(); return; }
+        }
+        if (e.key === KONAMI[konamiIdx]) {
+          if (++konamiIdx === KONAMI.length) { konamiIdx = 0; openTerminal(); }
+        } else {
+          konamiIdx = e.key === KONAMI[0] ? 1 : 0;
+        }
       });
       document.addEventListener('keydown', (event) => {
         if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') { event.preventDefault(); openPalette(); }
@@ -320,31 +342,28 @@ const jsonLd = {
       search?.addEventListener('input', filterPalette);
       palette?.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
-          // A search field with text would swallow the first Esc to clear itself; close in one press.
           event.preventDefault();
           palette.close();
           return;
         }
-        const items = visibleItems();
+        const items = getPaletteIndex().items.filter((entry) => !entry.el.hidden).map((entry) => entry.el);
         if (!items.length) return;
         const index = items.indexOf(document.activeElement as HTMLElement);
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
           const step = event.key === 'ArrowDown' ? 1 : -1;
-          // From the search field, ArrowDown enters the list and ArrowUp wraps to its end.
           const next = index === -1 ? (step === 1 ? 0 : items.length - 1) : (index + step + items.length) % items.length;
           items[next]?.focus();
         } else if (event.key === 'Enter' && search && document.activeElement === search && search.value.trim()) {
-          // Enter runs the first match only for a real query: on an empty list the first item is the hidden terminal.
           event.preventDefault();
           items[0]?.click();
         }
       });
-      // A click on the dialog element itself is a click on the backdrop.
       palette?.addEventListener('click', (event) => { if (event.target === palette) palette.close(); });
 
       // --- Scroll reveals (.reveal → .is-in, once) ---
-      if (motionOn() && 'IntersectionObserver' in window) {
+      const reveals = motionOn() && 'IntersectionObserver' in window ? document.querySelectorAll('.reveal') : null;
+      if (reveals && reveals.length) {
         const revealObserver = new IntersectionObserver((entries) => {
           for (const entry of entries) {
             if (entry.isIntersecting) {
@@ -353,19 +372,20 @@ const jsonLd = {
             }
           }
         }, { rootMargin: '0px 0px -10% 0px' });
-        document.querySelectorAll('.reveal').forEach((target) => {
+        reveals.forEach((target) => {
           target.classList.add('reveal-pending');
           revealObserver.observe(target);
         });
       }
 
-      // --- Scramble/decoder ---
+      // --- Scramble/decoder (stops immediately when paused, hidden, or scrolled off-screen) ---
       const GLYPHS = '!<>-_\\/[]{}—=+*^?#█▓▒░01';
       function scrambleTo(el: HTMLElement, next: string, duration = 700) {
         const from = el.textContent ?? '';
         const len = Math.max(from.length, next.length);
         const start = performance.now();
         function frame(now: number) {
+          if (!motionOn() || document.hidden) { el.textContent = next; return; }
           const p = Math.min(1, (now - start) / duration);
           let out = '';
           for (let i = 0; i < len; i++) {
@@ -385,47 +405,72 @@ const jsonLd = {
         if (words.length < 2) return;
         if (reducedMotion) { el.textContent = words[0] ?? ''; return; }
         let i = 0;
+        let inView = true;
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver((entries) => { inView = Boolean(entries[0]?.isIntersecting); }).observe(el);
+        }
         setInterval(() => {
-          if (!motionOn()) return; // paused: keep the current word still
+          if (!motionOn() || !inView || document.hidden) return;
           i = (i + 1) % words.length;
           scrambleTo(el, words[i] ?? '');
         }, 3200);
       });
 
-      // --- Count-up [data-countup] ---
-      const countObserver = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const el = entry.target as HTMLElement;
-          countObserver.unobserve(el);
-          const raw = el.dataset.countup ?? '0';
-          const target = parseFloat(raw);
-          const suffix = el.dataset.suffix ?? '';
-          if (!motionOn()) { el.textContent = raw + suffix; return; }
-          const start = performance.now();
-          const dur = 1400;
-          function tick(now: number) {
-            const p = Math.min(1, (now - start) / dur);
-            const eased = 1 - Math.pow(1 - p, 4);
-            el.textContent = Math.round(target * eased) + suffix;
-            if (p < 1) requestAnimationFrame(tick);
-          }
-          requestAnimationFrame(tick);
-        });
-      }, { threshold: 0.6 });
-      document.querySelectorAll('[data-countup]').forEach((el) => countObserver.observe(el));
+      // --- Count-up [data-countup] (allocated only on pages that render counters) ---
+      const countups = document.querySelectorAll<HTMLElement>('[data-countup]');
+      if (countups.length) {
+        const countObserver = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target as HTMLElement;
+            countObserver.unobserve(el);
+            const raw = el.dataset.countup ?? '0';
+            const target = parseFloat(raw);
+            const suffix = el.dataset.suffix ?? '';
+            if (!motionOn()) { el.textContent = raw + suffix; return; }
+            const start = performance.now();
+            const dur = 1400;
+            function tick(now: number) {
+              if (!motionOn()) { el.textContent = raw + suffix; return; }
+              const p = Math.min(1, (now - start) / dur);
+              const eased = 1 - Math.pow(1 - p, 4);
+              el.textContent = Math.round(target * eased) + suffix;
+              if (p < 1) requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+          });
+        }, { threshold: 0.6 });
+        countups.forEach((el) => countObserver.observe(el));
+      }
 
-      // --- Magnetic buttons [data-magnetic] ---
+      // --- Magnetic buttons [data-magnetic] (base rect measured on enter; coalesced per animation frame) ---
       if (finePointer && !reducedMotion) {
         document.querySelectorAll<HTMLElement>('[data-magnetic]').forEach((el) => {
-          el.addEventListener('mousemove', (e) => {
-            if (!motionOn()) return;
-            const r = el.getBoundingClientRect();
-            const x = ((e.clientX - r.left) / r.width - 0.5) * 10;
-            const y = ((e.clientY - r.top) / r.height - 0.5) * 8;
-            el.style.transform = `translate(${x}px, ${y}px)`;
+          let baseRect: DOMRect | null = null;
+          let raf = 0;
+          let tx = 0;
+          let ty = 0;
+          el.addEventListener('pointerenter', () => {
+            el.style.transform = '';
+            baseRect = el.getBoundingClientRect();
           });
-          el.addEventListener('mouseleave', () => { el.style.transform = ''; });
+          el.addEventListener('pointermove', (e) => {
+            if (!motionOn()) return;
+            const r = baseRect ?? (baseRect = el.getBoundingClientRect());
+            tx = ((e.clientX - r.left) / r.width - 0.5) * 10;
+            ty = ((e.clientY - r.top) / r.height - 0.5) * 8;
+            if (!raf) {
+              raf = requestAnimationFrame(() => {
+                raf = 0;
+                if (motionOn() && baseRect) el.style.transform = `translate(${tx}px, ${ty}px)`;
+              });
+            }
+          });
+          el.addEventListener('pointerleave', () => {
+            baseRect = null;
+            if (raf) { cancelAnimationFrame(raf); raf = 0; }
+            el.style.transform = '';
+          });
         });
       }
 
