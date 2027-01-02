@@ -585,6 +585,7 @@ const languageCases = [
   ['pt;foo=1;q=0.5,en;q=0.8', {}, 'pt'],
   ['pt foo,en', {}, 'en'],
   ['en-US', { cookie: 'xmn-lang=pt' }, 'en'],
+  ['en-US', { cookie: 'mn-lang; mn-lang=pt' }, 'en'],
   ['pt-BR', { cookie: 'mn-lang=en' }, 'en'],
   ['en-US', { cookie: 'mn-theme=dark; mn-lang=pt' }, 'pt'],
   ['pt-BR', { cookie: 'mn-lang=fr' }, 'pt'],
@@ -987,16 +988,14 @@ check('terminal lazy-loads on "mn" trigger and keeps theme-color synced with --p
   await page.keyboard.press('Escape');
 });
 
-check('glass-boot enforces credentials:omit and no-referrer on /_glass/* and stays inactive off production origin', async (page) => {
+check('glass-boot enforces credentials:omit and no-referrer on /_glass/*, is idempotent, and stays inactive off production origin', async (page) => {
   const glassBootSource = process.env.BASE_URL
     ? await (await fetch(`${base}/glass-boot.js`)).text()
     : (distFiles.get('/glass-boot.js')?.toString('utf8') ?? '');
   assert.ok(glassBootSource.length > 0, 'glass-boot.js missing');
+  const htmlWithBoot = '<!doctype html><html><head><script defer src="/glass-boot.js" data-project="mvneves-dev" data-persistence="cookieless" data-host="/_glass" data-origin="https://mvneves.dev"></script></head><body>ok</body></html>';
   /** @type {{ url: string, cookie: string | undefined, referer: string | undefined }[]} */
   const glassRequests = [];
-  /** @type {() => void} */
-  let resolveBeacon = () => {};
-  const beaconSeen = new Promise((resolve) => { resolveBeacon = () => resolve(undefined); });
   await page.route('https://mvneves.dev/**', async (route) => {
     const req = route.request();
     const pathname = new URL(req.url()).pathname;
@@ -1005,7 +1004,7 @@ check('glass-boot enforces credentials:omit and no-referrer on /_glass/* and sta
         status: 200,
         contentType: 'text/html; charset=utf-8',
         headers: { 'set-cookie': 'mn-lang=en; Path=/; SameSite=Lax; Secure' },
-        body: '<!doctype html><html><head><script defer src="/glass-boot.js" data-project="mvneves-dev" data-persistence="cookieless" data-host="/_glass" data-origin="https://mvneves.dev"></script></head><body>ok</body></html>',
+        body: htmlWithBoot,
       });
     }
     if (pathname === '/glass-boot.js') return route.fulfill({ status: 200, contentType: 'text/javascript', body: glassBootSource });
@@ -1013,7 +1012,6 @@ check('glass-boot enforces credentials:omit and no-referrer on /_glass/* and sta
     if (pathname.startsWith('/_glass/')) {
       const h = await req.allHeaders();
       glassRequests.push({ url: pathname, cookie: h.cookie, referer: h.referer });
-      if (pathname === '/_glass/f') resolveBeacon();
       return route.fulfill({ status: 204, body: '' });
     }
     if (pathname === '/other') {
@@ -1024,20 +1022,55 @@ check('glass-boot enforces credentials:omit and no-referrer on /_glass/* and sta
   });
   await page.goto('https://mvneves.dev/');
   await page.waitForFunction(() => Boolean(/** @type {Window & { __glassCfg?: unknown }} */ (window).__glassCfg));
+  const beaconReqPromise = page.waitForRequest((req) => new URL(req.url()).pathname === '/_glass/f', { timeout: 5000 });
   const control = await page.evaluate(async () => {
+    const fetchBefore = window.fetch;
+    const beaconBefore = navigator.sendBeacon;
+    // Second execution must not stack wrappers around fetch or sendBeacon.
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = '/glass-boot.js';
+      s.dataset.project = 'mvneves-dev';
+      s.dataset.persistence = 'cookieless';
+      s.dataset.host = '/_glass';
+      s.dataset.origin = 'https://mvneves.dev';
+      s.onload = () => resolve(undefined);
+      s.onerror = () => reject(new Error('second glass-boot load failed'));
+      document.head.append(s);
+    });
+    const idempotent = window.fetch === fetchBefore && navigator.sendBeacon === beaconBefore;
     await fetch('/_glass/e', { method: 'POST', body: '{}' });
-    navigator.sendBeacon('/_glass/f', '{}');
+    const beaconReturned = navigator.sendBeacon('/_glass/f', '{}');
     const res = await fetch('/other');
-    return res.json();
+    const { hasCookie } = await res.json();
+    return { hasCookie, beaconReturned, idempotent };
   });
-  await beaconSeen;
-  // Positive control: cookie exists on https://mvneves.dev and is sent to ordinary same-origin routes.
+  await beaconReqPromise;
+  // Positive controls: cookie exists on https://mvneves.dev, sendBeacon succeeded, and double load stayed idempotent.
   assert.equal(control.hasCookie, true, 'positive control: mn-lang cookie was not sent to /other');
+  assert.equal(control.beaconReturned, true, 'guarded sendBeacon returned false');
+  assert.equal(control.idempotent, true, 'second glass-boot execution re-wrapped fetch or sendBeacon');
   assert.equal(glassRequests.length, 2, `expected 2 /_glass/* requests, saw ${glassRequests.length}`);
   for (const r of glassRequests) {
     assert.equal(r.cookie, undefined, `${r.url} leaked first-party cookie: ${r.cookie}`);
     assert.equal(r.referer, undefined, `${r.url} leaked Referer header: ${r.referer}`);
   }
+  // Negative control: off-production origin must not load /_glass/s.js or wrap transport.
+  /** @type {string[]} */
+  const stagingGlassPaths = [];
+  await page.route('https://mvneves-dev-staging.mvneves.workers.dev/**', async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: htmlWithBoot });
+    if (pathname === '/glass-boot.js') return route.fulfill({ status: 200, contentType: 'text/javascript', body: glassBootSource });
+    if (pathname.startsWith('/_glass/')) {
+      stagingGlassPaths.push(pathname);
+      return route.fulfill({ status: 204, body: '' });
+    }
+    return route.abort();
+  });
+  await page.goto('https://mvneves-dev-staging.mvneves.workers.dev/');
+  await nextPaint(page);
+  assert.deepEqual(stagingGlassPaths, [], `glass-boot loaded on non-production origin: ${stagingGlassPaths.join(', ')}`);
 });
 
 // Drain independent checks with bounded concurrency (4 locally, 2 against remote hosts).

@@ -17,7 +17,7 @@ GitHub token is required.
 1. Authenticate Wrangler in the intended Cloudflare account: `wrangler login`.
 2. Confirm the target account and project name before deploying: `wrangler whoami`.
 3. Build: `bun run build`.
-4. `bun run build` also runs `scripts/csp-headers.mjs`, which replaces `script-src 'unsafe-inline'` in `dist/_headers` with sha256 hashes of the inline scripts in the built HTML, and `scripts/sitemap-lastmod.mjs`, which stamps `dist/sitemap.xml` with each page's last significant change from `src/data/sitemap-lastmod.json` (and updates that manifest when content changed; commit it: CI builds with `LASTMOD_CHECK=1`, which fails on a stale manifest instead of rewriting it). Never deploy a `dist/` built any other way; `bun run test` asserts the hashed policy and the lastmod manifest.
+4. `bun run build` also runs `scripts/csp-headers.mjs`, which replaces `script-src 'unsafe-inline'` in `dist/_headers` with sorted sha256 hashes of the inline scripts in the built HTML and mirrors the `/*` security headers into `worker/site-headers.js`, and `scripts/sitemap-lastmod.mjs`, which stamps `dist/sitemap.xml` with each page's last significant change from `src/data/sitemap-lastmod.json` (and updates that manifest when content changed; commit both: CI builds with `LASTMOD_CHECK=1`, which fails on a stale manifest or `worker/site-headers.js` instead of rewriting them). Never deploy a `dist/` built any other way; `bun run test` asserts the hashed policy, `worker/site-headers.js` parity, and the lastmod manifest.
 5. Deploy the production static asset Worker explicitly: `wrangler deploy --env="" --config wrangler.jsonc`.
 6. In Cloudflare dashboard, add `mvneves.dev` under **Workers & Pages → mvneves-dev → Settings → Domains & Routes → Custom Domains**.
 7. Confirm the domain serves `/`, `/work/`, `/pt-br/`, and a newly added portfolio detail route such as `/work/bolao-2026/` before changing redirects.
@@ -30,8 +30,7 @@ arrival at `/` whose browser accepts Portuguese anywhere in its `Accept-Language
 returns the English page from the `ASSETS` binding, where `_headers` still apply. Both carry
 `Vary: Accept-Language, Cookie`. `POST /lang?set=en|pt`, sent by the language control, answers 204 with the `mn-lang`
 cookie (403 unless the request comes from the site itself, 400 for another value, 405 for another method).
-`_headers` applies only to asset responses, so the Worker copies the root page's `/*` headers (CSP, HSTS, framing,
-CORP and the rest) onto the responses it builds itself; the browser gate compares them. `bun run test` imports
+`_headers` applies only to asset responses, so `worker/index.js` builds its own responses from `worker/site-headers.js` (generated directly from `dist/_headers` `/*` by `scripts/csp-headers.mjs`) with zero runtime `HEAD /` asset subrequests; both the route test and the browser gate verify exact parity with the served root headers. `bun run test` imports
 the module into its Node server, which cannot see workerd-only rules (the main module may export only its handler:
 a named string export made workerd refuse to start) or prove that `_headers` reach the root. Whenever `worker/`
 changes, and before a deploy, run the gate against real workerd:
@@ -239,9 +238,11 @@ GitHub Actions and the `bun` ecosystem. Dependabot alerts do not see bun's trans
 
 First-party cookieless Dataflare (`/_glass`, project `mvneves-dev`, since 1.17.0) is loaded via `/glass-boot.js` and
 strictly gated to `https://mvneves.dev` (staging, preview, local dev and `www` do not load `/_glass/s.js` or send
-events). It runs with `persistence: "cookieless"`, `replay: false`, `flags: false`, `referrerPolicy: "no-referrer"`
-transport guards, and `beforeSend` scrubbing query strings, hashes, cross-origin referrer paths, and user/session
-identifiers. CSP remains strictly `'self'`.
+events). It runs with `persistence: "cookieless"`, `replay: false`, `flags: false`, `credentials: "omit"` and
+`referrerPolicy: "no-referrer"` transport guards (so first-party cookies such as `mn-lang` are never attached), and
+`beforeSend` scrubbing query strings, hashes, cross-origin referrer paths, and user/session identifiers. CSP keeps
+`connect-src 'self'` and `script-src 'self'` plus only the build-hashed inline scripts and the Cloudflare Web Analytics
+beacon path.
 
 Cloudflare Web Analytics, enabled at the zone (automatic setup: Cloudflare injects the beacon into HTML responses
 of the proxied custom domains, not into staging on workers.dev). Allowed by CSP since 1.7.0; it was blocked

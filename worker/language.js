@@ -47,16 +47,23 @@ function isPositiveQValue(header, start, end) {
   return nonZero;
 }
 
+/** @param {string} s @param {number} code @param {number} start @param {number} end */
+function findChar(s, code, start, end) {
+  for (let i = start; i < end; i++) if (s.charCodeAt(i) === code) return i;
+  return -1;
+}
+
 /**
  * Check whether a semicolon-separated parameter slice [pPos, comma) accepts the range (no q= param, or first q= > 0).
+ * Bounded strictly within [pPos, comma) so repeated items never scan quadratically.
  * @param {string} header
  * @param {number} pPos
  * @param {number} comma
  */
 function acceptsParams(header, pPos, comma) {
   while (pPos < comma) {
-    let nextSemi = header.indexOf(';', pPos);
-    if (nextSemi === -1 || nextSemi > comma) nextSemi = comma;
+    const semi = findChar(header, 59, pPos, comma);
+    const nextSemi = semi === -1 ? comma : semi;
     const pStart = skipSpace(header, pPos, nextSemi);
     const pEnd = trimSpaceEnd(header, pStart, nextSemi);
     if (pEnd - pStart >= 2 && (header.charCodeAt(pStart) | 32) === 113 && header.charCodeAt(pStart + 1) === 61) {
@@ -72,7 +79,7 @@ function acceptsParams(header, pPos, comma) {
  * the list. English for everything else: the owner's rule, "pt-br or other → us". Reading only the top language
  * served English to a Brazilian whose browser lists English first (the owner's own Chrome sends
  * "en-US,en;q=0.9,pt;q=0.8,..."). q=0 excludes; a range whose q is not a valid qvalue is ignored; `*` names no language.
- * Single-pass ASCII scanner: zero intermediate string/array allocations on the Worker hot path.
+ * Strict O(N) single-pass ASCII scanner: zero intermediate string/array allocations on the Worker hot path.
  * @param {string | null} header
  * @returns {'en' | 'pt'}
  */
@@ -85,8 +92,8 @@ export function negotiate(header) {
     let comma = header.indexOf(',', pos);
     if (comma === -1) comma = len;
     if (pos + 1 < comma && (header.charCodeAt(pos) | 32) === 112 && (header.charCodeAt(pos + 1) | 32) === 116) {
-      const semi = header.indexOf(';', pos + 2);
-      const rangeLimit = semi !== -1 && semi < comma ? semi : comma;
+      const semi = findChar(header, 59, pos + 2, comma);
+      const rangeLimit = semi === -1 ? comma : semi;
       const rEnd = trimSpaceEnd(header, pos + 2, rangeLimit);
       const isPtRange = rEnd === pos + 2 || header.charCodeAt(pos + 2) === 45;
       if (isPtRange && (rangeLimit === comma || acceptsParams(header, rangeLimit + 1, comma))) return 'pt';
@@ -108,7 +115,7 @@ function parseLanguageToken(header, start, end) {
 
 /**
  * The language the visitor picked with the site's language control, if any.
- * Single-pass Cookie scanner matching only exact "mn-lang" with value "en" or "pt".
+ * Strict O(N) single-pass Cookie scanner matching the first exact "mn-lang" entry (even if malformed without '=').
  * @param {Request} request
  * @returns {'en' | 'pt' | null}
  */
@@ -121,15 +128,15 @@ export function explicitChoice(request) {
   while (pos < len) {
     let semi = header.indexOf(';', pos);
     if (semi === -1) semi = len;
-    const eq = header.indexOf('=', pos);
-    if (eq !== -1 && eq < semi) {
-      const kStart = skipSpace(header, pos, eq);
-      const kEnd = trimSpaceEnd(header, kStart, eq);
-      if (kEnd - kStart === nameLen && header.startsWith(LANGUAGE_COOKIE, kStart)) {
-        const vStart = skipSpace(header, eq + 1, semi);
-        const vEnd = trimSpaceEnd(header, vStart, semi);
-        return parseLanguageToken(header, vStart, vEnd);
-      }
+    const eq = findChar(header, 61, pos, semi);
+    const keyLimit = eq === -1 ? semi : eq;
+    const kStart = skipSpace(header, pos, keyLimit);
+    const kEnd = trimSpaceEnd(header, kStart, keyLimit);
+    if (kEnd - kStart === nameLen && header.startsWith(LANGUAGE_COOKIE, kStart)) {
+      if (eq === -1) return null;
+      const vStart = skipSpace(header, eq + 1, semi);
+      const vEnd = trimSpaceEnd(header, vStart, semi);
+      return parseLanguageToken(header, vStart, vEnd);
     }
     pos = semi + 1;
   }

@@ -34,8 +34,8 @@ const copy = locale === 'pt'
   </div>
 </figure>
 
-{/* Hide non-initial spreads before lazy-image scheduling so Slow-4G visits do not fetch off-spread covers (~47 KiB). No-JS keeps all 8 leaves visible. */}
-<script is:inline>for(const b of document.querySelectorAll('[data-project-book]'))b.querySelectorAll('[data-book-leaf]').forEach((l,i)=>{if(i>1)l.setAttribute('hidden','')})</script>
+{/* Hide non-initial spreads before lazy-image scheduling (~47 KiB saved on Slow 4G); restore all leaves on DOMContentLoaded if the module did not mount (BeforeEnhancement). */}
+<script is:inline>for(const b of document.querySelectorAll('[data-project-book]'))b.querySelectorAll('[data-book-leaf]').forEach((l,i)=>{if(i>1)l.setAttribute('hidden','')});addEventListener('DOMContentLoaded',()=>{for(const b of document.querySelectorAll('[data-project-book]:not([data-book-ready])'))b.querySelectorAll('[data-book-leaf]').forEach(l=>l.removeAttribute('hidden'))},{once:true})</script>
 
 <script>
   import { mountProjectBooks } from './project-book';

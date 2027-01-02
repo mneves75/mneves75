@@ -27,7 +27,10 @@
     }
   };
 
-  const wrapped = typeof WeakSet === 'function' ? new WeakSet() : null;
+  const guardKey = Symbol.for('mvneves.glassBoot.wrapped');
+  const wrapped = typeof window !== 'undefined' && typeof WeakSet === 'function'
+    ? (window[guardKey] || (window[guardKey] = new WeakSet()))
+    : null;
   const origFetch = typeof window !== 'undefined' && typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
   if (origFetch && (!wrapped || !wrapped.has(window.fetch))) {
     const guardedFetch = (input, init) => {

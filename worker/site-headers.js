@@ -8,5 +8,5 @@ export const SITE_HEADERS = [
   ["cross-origin-opener-policy", "same-origin"],
   ["cross-origin-resource-policy", "same-origin"],
   ["x-frame-options", "DENY"],
-  ["content-security-policy", "default-src 'self'; script-src 'self' 'sha256-D0nyukFUHUpa3Gwp+YRU+k/7HmmsOQhaIe0tFN8/K5Y=' 'sha256-cTqdHQl/7pn+fbnHw/FXcCNGGebNqXi0i7/CAS87g9Q=' 'sha256-fR0KU6+874tIPK6bwxeMU8oBwGr47adtr/1JkKfNKIs=' 'sha256-g/vfKaWRzRxYOYLkiADJ57eBi+qDTfyOOEZRa8MkJQQ=' 'sha256-yZElPyT2WtF4XKNOkrOZN8nc69C/9yFhVl76NFMMRXE=' https://static.cloudflareinsights.com/beacon.min.js/; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"],
+  ["content-security-policy", "default-src 'self'; script-src 'self' 'sha256-+LNLgcZUl85sxlCT40dvdBtSU2mTXXowk81/sHq2qZg=' 'sha256-D0nyukFUHUpa3Gwp+YRU+k/7HmmsOQhaIe0tFN8/K5Y=' 'sha256-fR0KU6+874tIPK6bwxeMU8oBwGr47adtr/1JkKfNKIs=' 'sha256-g/vfKaWRzRxYOYLkiADJ57eBi+qDTfyOOEZRa8MkJQQ=' 'sha256-yZElPyT2WtF4XKNOkrOZN8nc69C/9yFhVl76NFMMRXE=' https://static.cloudflareinsights.com/beacon.min.js/; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"],
 ];

@@ -380,12 +380,12 @@ const jsonLd = {
 
       // --- Scramble/decoder (stops immediately when paused, hidden, or scrolled off-screen) ---
       const GLYPHS = '!<>-_\\/[]{}—=+*^?#█▓▒░01';
-      function scrambleTo(el: HTMLElement, next: string, duration = 700) {
+      function scrambleTo(el: HTMLElement, next: string, isVisible: () => boolean, duration = 700) {
         const from = el.textContent ?? '';
         const len = Math.max(from.length, next.length);
         const start = performance.now();
         function frame(now: number) {
-          if (!motionOn() || document.hidden) { el.textContent = next; return; }
+          if (!motionOn() || !isVisible() || document.hidden) { el.textContent = next; return; }
           const p = Math.min(1, (now - start) / duration);
           let out = '';
           for (let i = 0; i < len; i++) {
@@ -406,36 +406,42 @@ const jsonLd = {
         if (reducedMotion) { el.textContent = words[0] ?? ''; return; }
         let i = 0;
         let inView = true;
+        const isVisible = () => inView;
         if ('IntersectionObserver' in window) {
           new IntersectionObserver((entries) => { inView = Boolean(entries[0]?.isIntersecting); }).observe(el);
         }
         setInterval(() => {
           if (!motionOn() || !inView || document.hidden) return;
           i = (i + 1) % words.length;
-          scrambleTo(el, words[i] ?? '');
+          scrambleTo(el, words[i] ?? '', isVisible);
         }, 3200);
       });
 
-      // --- Count-up [data-countup] (allocated only on pages that render counters) ---
+      // --- Count-up [data-countup] (allocated only on pages that render counters; settles if paused or scrolled off-screen) ---
       const countups = document.querySelectorAll<HTMLElement>('[data-countup]');
       if (countups.length) {
+        const started = new WeakSet<Element>();
+        const visible = new WeakMap<Element, boolean>();
         const countObserver = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
             const el = entry.target as HTMLElement;
-            countObserver.unobserve(el);
+            visible.set(el, entry.isIntersecting);
+            if (!entry.isIntersecting || started.has(el)) return;
+            started.add(el);
             const raw = el.dataset.countup ?? '0';
             const target = parseFloat(raw);
             const suffix = el.dataset.suffix ?? '';
-            if (!motionOn()) { el.textContent = raw + suffix; return; }
+            const finish = () => { el.textContent = raw + suffix; countObserver.unobserve(el); };
+            if (!motionOn() || document.hidden) { finish(); return; }
             const start = performance.now();
             const dur = 1400;
             function tick(now: number) {
-              if (!motionOn()) { el.textContent = raw + suffix; return; }
+              if (!motionOn() || !visible.get(el) || document.hidden) { finish(); return; }
               const p = Math.min(1, (now - start) / dur);
               const eased = 1 - Math.pow(1 - p, 4);
               el.textContent = Math.round(target * eased) + suffix;
               if (p < 1) requestAnimationFrame(tick);
+              else finish();
             }
             requestAnimationFrame(tick);
           });
@@ -443,35 +449,44 @@ const jsonLd = {
         countups.forEach((el) => countObserver.observe(el));
       }
 
-      // --- Magnetic buttons [data-magnetic] (base rect measured on enter; coalesced per animation frame) ---
+      // --- Magnetic buttons [data-magnetic] (base rect measured on enter, invalidated on scroll/resize; rAF-coalesced) ---
       if (finePointer && !reducedMotion) {
-        document.querySelectorAll<HTMLElement>('[data-magnetic]').forEach((el) => {
-          let baseRect: DOMRect | null = null;
-          let raf = 0;
-          let tx = 0;
-          let ty = 0;
-          el.addEventListener('pointerenter', () => {
-            el.style.transform = '';
-            baseRect = el.getBoundingClientRect();
+        const magneticEls = [...document.querySelectorAll<HTMLElement>('[data-magnetic]')];
+        if (magneticEls.length) {
+          const invalidators: (() => void)[] = [];
+          const invalidateAll = () => { for (const fn of invalidators) fn(); };
+          addEventListener('scroll', invalidateAll, { passive: true });
+          addEventListener('resize', invalidateAll, { passive: true });
+          magneticEls.forEach((el) => {
+            let baseRect: DOMRect | null = null;
+            let raf = 0;
+            let tx = 0;
+            let ty = 0;
+            invalidators.push(() => { baseRect = null; });
+            const measure = () => {
+              el.style.transform = '';
+              return (baseRect = el.getBoundingClientRect());
+            };
+            el.addEventListener('pointerenter', measure);
+            el.addEventListener('pointermove', (e) => {
+              if (!motionOn()) return;
+              const r = baseRect ?? measure();
+              tx = ((e.clientX - r.left) / r.width - 0.5) * 10;
+              ty = ((e.clientY - r.top) / r.height - 0.5) * 8;
+              if (!raf) {
+                raf = requestAnimationFrame(() => {
+                  raf = 0;
+                  if (motionOn() && baseRect) el.style.transform = `translate(${tx}px, ${ty}px)`;
+                });
+              }
+            });
+            el.addEventListener('pointerleave', () => {
+              baseRect = null;
+              if (raf) { cancelAnimationFrame(raf); raf = 0; }
+              el.style.transform = '';
+            });
           });
-          el.addEventListener('pointermove', (e) => {
-            if (!motionOn()) return;
-            const r = baseRect ?? (baseRect = el.getBoundingClientRect());
-            tx = ((e.clientX - r.left) / r.width - 0.5) * 10;
-            ty = ((e.clientY - r.top) / r.height - 0.5) * 8;
-            if (!raf) {
-              raf = requestAnimationFrame(() => {
-                raf = 0;
-                if (motionOn() && baseRect) el.style.transform = `translate(${tx}px, ${ty}px)`;
-              });
-            }
-          });
-          el.addEventListener('pointerleave', () => {
-            baseRect = null;
-            if (raf) { cancelAnimationFrame(raf); raf = 0; }
-            el.style.transform = '';
-          });
-        });
+        }
       }
 
       // --- Console hint ---
